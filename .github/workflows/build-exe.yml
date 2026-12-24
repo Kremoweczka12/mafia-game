@@ -1,0 +1,45 @@
+name: Build Windows exe
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+      - name: Run unit tests
+        run: python -m unittest
+      - name: Build MafiaGame.exe
+        run: python build_exe.py
+      - name: Self-test the built exe
+        shell: pwsh
+        run: |
+          Start-Process -FilePath dist\MafiaGame.exe -ArgumentList "--selftest","$PWD\selftest.txt" -Wait
+          Get-Content selftest.txt
+          if (-not (Select-String -Path selftest.txt -Pattern "RESULT: OK" -Quiet)) { exit 1 }
+      - name: Checksum
+        shell: pwsh
+        run: (Get-FileHash dist\MafiaGame.exe -Algorithm SHA256).Hash | Out-File dist\MafiaGame.exe.sha256 -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MafiaGame-windows
+          path: |
+            dist/MafiaGame.exe
+            dist/MafiaGame.exe.sha256
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist\MafiaGame.exe dist\MafiaGame.exe.sha256 --title "${{ github.ref_name }}" --generate-notes

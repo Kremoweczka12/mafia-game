@@ -330,9 +330,9 @@ def selftest(report_path):
         window = tk.Tk()
         Launcher(window)
         window.update()
-        lines.append(f"okienko {window.winfo_reqwidth()}x{window.winfo_reqheight()}")
+        lines.append(f"window {window.winfo_reqwidth()}x{window.winfo_reqheight()}")
         window.destroy()
-        lines.append("WYNIK: OK")
+        lines.append("RESULT: OK")
     except BaseException:
         lines.append(traceback.format_exc())
     Path(report_path).write_text("\n".join(lines), encoding="utf-8")
