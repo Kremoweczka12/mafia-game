@@ -1,12 +1,12 @@
-"""Teksty programu gospodarza (konsola i okienko) po polsku i angielsku.
+"""Host program texts (console and window) in Polish and English.
 
-Teksty samej gry w przeglądarce są w static/lang/.
+The game's own browser texts live in static/lang/.
 """
 
 import os
 
 LANGUAGES = ("pl", "en")
-# Zmienna środowiskowa, przez którą wybór trafia do serwera.
+# Environment variable through which the choice reaches the server.
 VARIABLE = "GRA_LANG"
 
 TEXTS = {
@@ -152,7 +152,7 @@ def language():
 
 
 def set_language(code):
-    """Ustawia język tego programu i uruchamianego przez niego serwera."""
+    """Sets the language of this program and of the server it launches."""
     os.environ[VARIABLE] = code
 
 

@@ -152,3 +152,7 @@ python3 -m unittest
 | `static/fonts/` | czcionki gazetowe z Google Fonts (SIL OFL 1.1) |
 | `static/map.js` | uproszczone granice dzielnic z [click_that_hood](https://github.com/codeforgermany/click_that_hood) |
 | `test_game.py` | testy zasad |
+
+## Licencja
+
+[MIT](LICENSE). Zdjęcia w `resources/` są zastępcze i mogą mieć własne prawa autorskie; podmień je na własne (patrz „Podmiana zdjęć”).

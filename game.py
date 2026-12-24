@@ -1,4 +1,4 @@
-"""Zasady gry (patrz RULES.pl.md). Czysty Python, bez sieci."""
+"""Game rules (see RULES.md). Pure Python, no networking."""
 
 FAMILIES = ("Bonanno", "Gambino", "Genovese", "Lucchese", "Colombo")
 REGIONS = {
@@ -13,7 +13,7 @@ SOLDIER_COST = 13
 PASSIVE_PENALTY = 2
 TURN_LIMIT = 10
 
-# Parametry, które gospodarz może zmienić: nazwa -> (domyślnie, min, max)
+# Settings the host can change: name -> (default, min, max)
 OPTIONS = {
     "soldierCost": (SOLDIER_COST, 1, 1000),
     "startSoldiers": (START_SOLDIERS, 1, 1000),
@@ -25,7 +25,7 @@ MAX_INCOME = 1000
 
 
 class GameError(ValueError):
-    """Błąd dla gracza. Niesie kod, a tekst dobiera przeglądarka (static/lang/)."""
+    """Error meant for the player. Carries a code; the browser picks the text (static/lang/)."""
 
     def __init__(self, code, **params):
         super().__init__(code)
@@ -34,12 +34,12 @@ class GameError(ValueError):
 
 
 def _is_count(value):
-    # bool jest podklasą int, więc sprawdzamy typ dokładnie
+    # bool is a subclass of int, so check the exact type
     return type(value) is int and value >= 0
 
 
 def parse_settings(raw=None):
-    """Uzupełnia ustawienia domyślnymi i sprawdza zakresy."""
+    """Fills in defaults and checks the ranges."""
     raw = {} if raw is None else raw
     if not isinstance(raw, dict) or set(raw) - {*OPTIONS, "income"}:
         raise GameError("bad_settings")
@@ -72,12 +72,12 @@ class Game:
         self.owners = {r: None for r in REGIONS}
         self.alive = list(FAMILIES)
         self.over = False
-        self.winner = None  # None po zakończeniu gry oznacza remis
-        self.log = []  # przebieg ostatniej tury
-        self.history = []  # przebieg wszystkich tur
+        self.winner = None  # None once the game is over means a draw
+        self.log = []  # log of the last turn
+        self.history = []  # log of all turns
 
     def check_order(self, family, order):
-        """Zwraca poprawny rozkaz albo zgłasza ValueError."""
+        """Returns a valid order or raises GameError."""
         if self.over or family not in self.alive:
             raise GameError("family_cannot_order")
         if not isinstance(order, dict):
@@ -95,10 +95,10 @@ class Game:
         return {"recruit": recruit, "moves": {r: n for r, n in moves.items() if n}}
 
     def resolve(self, orders):
-        """Rozlicza turę. orders: {rodzina: rozkaz}; brak rozkazu oznacza pas."""
+        """Resolves a turn. orders: {family: order}; a missing order means pass."""
         if self.over:
             raise GameError("game_over")
-        # Najpierw sprawdzamy wszystko, żeby błąd nie zostawił stanu w połowie.
+        # Check everything first so an error cannot leave the state half-updated.
         checked = {f: self.check_order(f, o) for f, o in orders.items()}
         started = list(self.alive)
         turn = self.turn
@@ -115,7 +115,7 @@ class Game:
         }
         regions = {}
 
-        # 1. Rekrutacja
+        # 1. Recruitment
         for family, order in checked.items():
             n = order["recruit"]
             self.soldiers[family] += n
@@ -124,7 +124,7 @@ class Game:
             if n:
                 self._note("recruit", family=family, count=n)
 
-        # 2-3. Walki i przejęcia
+        # 2-3. Battles and takeovers
         for region in REGIONS:
             forces = {
                 f: o["moves"][region]
@@ -151,14 +151,14 @@ class Game:
                 "freed": False,
             }
 
-        # 4. Dochód
+        # 4. Income
         for region, owner in self.owners.items():
             if owner:
                 income = self.settings["income"][region]
                 self.money[owner] += income
                 families[owner]["income"] += income
 
-        # 5. Kara za brak rejonu
+        # 5. Penalty for holding no region
         for family in self.alive:
             if not self._region_count(family):
                 penalty = min(self.settings["penalty"], self.soldiers[family])
@@ -167,10 +167,10 @@ class Game:
                 if penalty:
                     self._note("penalty", family=family, count=penalty)
 
-        # Ranking liczymy przed neutralizacją rejonów wyeliminowanych.
+        # The ranking is computed before eliminated families' regions are neutralised.
         ranking = {f: self._score(f) for f in started}
 
-        # 6. Eliminacja
+        # 6. Elimination
         for family in started:
             if self.soldiers[family] == 0:
                 self.alive.remove(family)
@@ -238,7 +238,7 @@ class Game:
             self._note("draw")
 
     def _note(self, key, **details):
-        """Dopisuje do przebiegu tury zdarzenie; zdanie składa przeglądarka."""
+        """Appends an event to the turn log; the browser composes the sentence."""
         self.log.append({"key": key, **details})
 
     def state(self):

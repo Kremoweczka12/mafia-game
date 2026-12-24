@@ -1,6 +1,6 @@
 // English texts. Keys must match pl.js.
 LANGUAGES.en = {
-  // Napisy stałe na stronie (atrybuty data-i18n…).
+  // Fixed labels on the page (data-i18n… attributes).
   pageTitle: "Mafia Game",
   gameName: "Mafia Game",
   tagline: "New York, the 1930s",
@@ -88,7 +88,7 @@ LANGUAGES.en = {
   dispatches: "Dispatches",
   zoomClose: "Click to close",
 
-  // Komunikaty i fragmenty składane w kodzie.
+  // Messages and fragments assembled in code.
   money: n => `$${n}`,
   durations: {
     0: "no limit", 15: "15 seconds", 30: "30 seconds", 60: "1 minute", 90: "1.5 minutes",
@@ -174,7 +174,7 @@ LANGUAGES.en = {
   joinGame: "Join the game",
   leaveQuestion: "A bot will take over your family and you will not be able to return. Leave?",
 
-  // Błędy z serwera (kody z server.py i game.py).
+  // Server errors (codes from server.py and game.py).
   errors: {
     bad_settings: "Invalid game settings.",
     out_of_range: (p, t) => `${p.region ? `Income (${p.region})` : t.settingNames[p.setting]}: `
@@ -210,7 +210,7 @@ LANGUAGES.en = {
     bad_message: "Invalid message.",
   },
 
-  // Depesze: przebieg tury.
+  // Dispatches: the turn log.
   log: {
     recruit: e => `${e.family}: recruits +${e.count}.`,
     take: e => `${e.region}: ${e.family} takes over.`,
@@ -223,7 +223,7 @@ LANGUAGES.en = {
     draw: () => "Game over. A draw.",
   },
 
-  // Karty raportu.
+  // Report cards.
   reportColumns: ["Family", "Sent", "Losses", "Survived"],
   summaryColumns: ["Family", "Recruits", "Income", "Penalty", "Army"],
   summaryTitle: "Family ledger",
@@ -237,7 +237,7 @@ LANGUAGES.en = {
   stillNobody: " The district remains nobody's.",
   casualties: count => ` Death toll: ${count}.`,
 
-  // Teksty w kartotece rodzin.
+  // Texts in the family dossiers.
   dossiers: {
     Bonanno: { leader: "Joseph Bonanno",
       text: "A newcomer from Castellammare in Sicily. Young, ambitious and loyal to the old rules." },
@@ -251,13 +251,13 @@ LANGUAGES.en = {
       text: "Officially he imports olive oil. Unofficially, quite a few other things too." },
   },
 
-  // „na Bronksie” i nazwa dzielnicy w środku zdania.
+  // "the Bronx" and a borough name in mid-sentence.
   where: { Manhattan: "in Manhattan", Brooklyn: "in Brooklyn", Queens: "in Queens",
     Bronx: "in the Bronx", "Staten Island": "on Staten Island" },
   regionInText: { Bronx: "the Bronx" },
 
-  // Nagłówki prasowe: [tytuł, zajawka]. {r} dzielnica ({R} wielką literą),
-  // {g} „in/on …” ({G} wielką literą), {w} zwycięzca, {o} dawny właściciel.
+  // Press headlines: [title, teaser]. {r} borough ({R} capitalised),
+  // {g} "in/on …" ({G} capitalised), {w} winner, {o} former owner.
   press: {
     takeover: [
       ["Gang war {g}!", "After a shoot-out in the street the {w} family seized control. The {o} family counts its losses and licks its wounds."],

@@ -1,6 +1,6 @@
-// Teksty po polsku. Klucze muszą zgadzać się z en.js.
+// Polish texts. Keys must match en.js.
 LANGUAGES.pl = {
-  // Napisy stałe na stronie (atrybuty data-i18n…).
+  // Fixed labels on the page (data-i18n… attributes).
   pageTitle: "Gra mafijna",
   gameName: "Gra Mafijna",
   tagline: "Nowy Jork, lata 30.",
@@ -88,7 +88,7 @@ LANGUAGES.pl = {
   dispatches: "Depesze",
   zoomClose: "Kliknij, aby zamknąć",
 
-  // Komunikaty i fragmenty składane w kodzie.
+  // Messages and fragments assembled in code.
   money: n => `${n} $`,
   durations: {
     0: "bez limitu", 15: "15 sekund", 30: "30 sekund", 60: "1 minuta", 90: "1,5 minuty",
@@ -174,7 +174,7 @@ LANGUAGES.pl = {
   joinGame: "Dołącz do gry",
   leaveQuestion: "Twoją rodzinę przejmie bot i nie będzie można wrócić. Wyjść?",
 
-  // Błędy z serwera (kody z server.py i game.py).
+  // Server errors (codes from server.py and game.py).
   errors: {
     bad_settings: "Błędne ustawienia gry.",
     out_of_range: (p, t) => `${p.region ? `Dochód (${p.region})` : t.settingNames[p.setting]}: `
@@ -210,7 +210,7 @@ LANGUAGES.pl = {
     bad_message: "Błędna wiadomość.",
   },
 
-  // Depesze: przebieg tury.
+  // Dispatches: the turn log.
   log: {
     recruit: e => `${e.family}: rekrutacja +${e.count}.`,
     take: e => `${e.region}: przejmuje ${e.family}.`,
@@ -223,7 +223,7 @@ LANGUAGES.pl = {
     draw: () => "Koniec gry. Remis.",
   },
 
-  // Karty raportu.
+  // Report cards.
   reportColumns: ["Rodzina", "Wysłani", "Straty", "Ocaleli"],
   summaryColumns: ["Rodzina", "Rekruci", "Dochód", "Kara", "Armia"],
   summaryTitle: "Bilans rodzin",
@@ -237,7 +237,7 @@ LANGUAGES.pl = {
   stillNobody: " Dzielnica pozostaje niczyja.",
   casualties: count => ` Liczba ofiar: ${count}.`,
 
-  // Teksty w kartotece rodzin.
+  // Texts in the family dossiers.
   dossiers: {
     Bonanno: { leader: "Joseph Bonanno",
       text: "Przybysz z Castellammare na Sycylii. Młody, ambitny i przywiązany do starych zasad." },
@@ -251,13 +251,13 @@ LANGUAGES.pl = {
       text: "Oficjalnie importuje oliwę. Nieoficjalnie także wiele innych rzeczy." },
   },
 
-  // „na Bronksie”, „w Queens” itd.
+  // "na Bronksie", "w Queens" etc.
   where: { Manhattan: "na Manhattanie", Brooklyn: "na Brooklynie", Queens: "w Queens",
     Bronx: "na Bronksie", "Staten Island": "na Staten Island" },
   regionInText: {},
 
-  // Nagłówki prasowe: [tytuł, zajawka]. {r} dzielnica ({R} wielką literą),
-  // {g} „na/w …” ({G} wielką literą), {w} zwycięzca, {o} dawny właściciel.
+  // Press headlines: [title, teaser]. {r} borough ({R} capitalised),
+  // {g} "na/w …" ({G} capitalised), {w} winner, {o} former owner.
   press: {
     takeover: [
       ["Starcie gangów {g}!", "Po ulicznej strzelaninie kontrolę przejęła rodzina {w}. Rodzina {o} liczy straty i liże rany."],

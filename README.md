@@ -161,3 +161,7 @@ python3 -m unittest
 | `static/fonts/` | newspaper fonts from Google Fonts (SIL OFL 1.1) |
 | `static/map.js` | simplified borough outlines from [click_that_hood](https://github.com/codeforgermany/click_that_hood) |
 | `test_game.py` | rules tests |
+
+## License
+
+[MIT](LICENSE). The photos in `resources/` are placeholders and may have their own rights; replace them with your own, see "Replacing the photos".

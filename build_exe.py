@@ -1,4 +1,4 @@
-"""Buduje dist/MafiaGame.exe. Uruchamiać na Windows (patrz README.md)."""
+"""Builds dist/MafiaGame.exe. Run on Windows (see README.md)."""
 
 import shutil
 import subprocess
@@ -11,14 +11,14 @@ ROOT = start.ROOT
 
 def main():
     if not start.WINDOWS:
-        sys.exit("Plik .exe można zbudować tylko na Windows.")
+        sys.exit("The .exe can only be built on Windows.")
     images = ROOT / "build" / "resources"
     shutil.rmtree(images, ignore_errors=True)
     (images / "portraits").mkdir(parents=True)
     for path in (ROOT / "resources").rglob("*"):
         if path.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
             shutil.copy(path, images / path.relative_to(ROOT / "resources"))
-    tunnel = start.cloudflared()  # pobiera, jeśli trzeba
+    tunnel = start.cloudflared()  # downloads it if needed
     data = [
         (ROOT / "static", "static"),
         (images, "resources"),

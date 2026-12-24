@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Instaluje zależności i uruchamia grę (Linux, macOS, Windows).
+"""Installs dependencies and starts the game (Linux, macOS, Windows).
 
-  python3 start.py            tylko ten komputer
-  python3 start.py --lan      także inne urządzenia w tej samej sieci
-  python3 start.py --public   publiczny adres w internecie (ngrok, a gdy się
-                              nie uda, Cloudflare)
-  python3 start.py --public cloudflare   tylko wybrany tunel (albo: ngrok)
-  python3 start.py --lang en             gra po angielsku (domyślnie: pl)
+  python3 start.py            this computer only
+  python3 start.py --lan      also other devices on the same network
+  python3 start.py --public   public internet address (ngrok, falling back
+                              to Cloudflare)
+  python3 start.py --public cloudflare   only the chosen tunnel (or: ngrok)
+  python3 start.py --lang en             game in English (default: pl)
 
-Bez terminala: okienko z gui.py korzysta z funkcji z tego pliku.
+Without a terminal: the gui.py window uses functions from this file.
 """
 
 import argparse
@@ -34,7 +34,7 @@ import messages
 from messages import t
 
 ROOT = Path(__file__).resolve().parent
-# True w gotowym MafiaGame.exe: Python, biblioteki i cloudflared są w środku.
+# True in the packaged MafiaGame.exe: Python, libraries and cloudflared are bundled.
 FROZEN = getattr(sys, "frozen", False)
 VENV = ROOT / ".venv"
 TOOLS = ROOT / ".tools"
@@ -43,10 +43,10 @@ PYTHON = VENV / ("Scripts/python.exe" if WINDOWS else "bin/python")
 RELEASES = "https://github.com/cloudflare/cloudflared/releases/latest/download/"
 TUNNEL_ADDRESS = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
 NGROK_ADDRESS = re.compile(r"url=(https://\S+)")
-TUNNELS = ("ngrok", "cloudflare")  # w tej kolejności próbujemy
-ADDRESS_SECONDS = 30  # tyle czekamy, aż tunel poda adres
-DNS_SECONDS = 75  # i aż adres Cloudflare pojawi się w DNS
-# Na Windows programy w tle nie mają otwierać czarnych okien.
+TUNNELS = ("ngrok", "cloudflare")  # tried in this order
+ADDRESS_SECONDS = 30  # how long we wait for the tunnel to report an address
+DNS_SECONDS = 75  # and for the Cloudflare address to appear in DNS
+# On Windows, background programs must not open black console windows.
 HIDDEN = {"creationflags": subprocess.CREATE_NO_WINDOW} if WINDOWS else {}
 
 
@@ -62,7 +62,7 @@ def works(command):
 
 
 def install():
-    """Tworzy .venv i instaluje biblioteki, jeśli czegoś brakuje."""
+    """Creates .venv and installs the libraries if anything is missing."""
     if FROZEN:
         return
     ready = [str(PYTHON), "-c", "import fastapi, uvicorn, websockets"]
@@ -70,14 +70,14 @@ def install():
         return
     if not works([str(PYTHON), "-m", "pip", "--version"]):
         say(t("creating_venv"))
-        # clear: usuwa niedziałające .venv, np. skopiowane z innego komputera
+        # clear: removes a broken .venv, e.g. one copied from another computer
         try:
             venv.create(VENV, with_pip=True, clear=VENV.exists())
         except (OSError, subprocess.CalledProcessError):
             sys.exit(t("venv_failed"))
     say(t("installing"))
     command = [str(PYTHON), "-m", "pip", "install", "-q", "-r", str(ROOT / "requirements.txt")]
-    # Bez konsoli (okienko) nie ma gdzie wypisać komunikatów pip.
+    # Without a console (the window), there is nowhere to print pip's output.
     quiet = {} if sys.stdout else {"capture_output": True}
     if subprocess.run(command, **quiet, **HIDDEN).returncode or not works(ready):
         sys.exit(t("install_failed"))
@@ -91,7 +91,7 @@ def cloudflared_asset():
         "armv7l": "arm", "armv6l": "arm", "i386": "386", "i686": "386", "x86": "386",
     }.get(machine)
     if system == "windows" and arch:
-        # na Windows ARM działa wersja amd64 w emulacji
+        # on Windows ARM the amd64 build runs under emulation
         return f"cloudflared-windows-{'amd64' if arch == 'arm64' else arch}.exe"
     if system == "linux" and arch:
         return f"cloudflared-linux-{arch}"
@@ -101,7 +101,7 @@ def cloudflared_asset():
 
 
 def cloudflared():
-    """Zwraca ścieżkę do cloudflared, w razie potrzeby pobiera go do .tools/."""
+    """Returns the path to cloudflared, downloading it into .tools/ if needed."""
     if FROZEN:
         return str(ROOT / "cloudflared.exe")
     found = shutil.which("cloudflared")
@@ -142,16 +142,16 @@ def port_is_free(host, port):
 def lan_address():
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         try:
-            probe.connect(("10.255.255.255", 1))  # nic nie jest wysyłane
+            probe.connect(("10.255.255.255", 1))  # nothing is actually sent
             return probe.getsockname()[0]
         except OSError:
             return None
 
 
 class ThreadServer:
-    """Serwer w wątku tego samego programu (w .exe nie ma osobnego Pythona).
+    """Server in a thread of the same program (the .exe has no separate Python).
 
-    Udaje proces: ma poll, terminate, wait i kill.
+    Mimics a process: has poll, terminate, wait and kill.
     """
 
     def __init__(self, host, port):
@@ -160,7 +160,7 @@ class ThreadServer:
         import server
 
         self.rooms = server.rooms
-        # log_config=None: program okienkowy nie ma konsoli do logów
+        # log_config=None: the windowed program has no console for logs
         self.server = uvicorn.Server(uvicorn.Config(
             server.app, host=host, port=port, log_config=None,
             timeout_graceful_shutdown=2, ws_max_size=65536,
@@ -196,9 +196,9 @@ def start_server(host, port):
 
 
 class Tunnel:
-    """Program tunelu. Wyjście czyta osobny wątek, więc czekanie ma limit czasu.
+    """Tunnel program. A separate thread reads its output, so waiting has a time limit.
 
-    Udaje proces: ma poll, terminate, wait i kill.
+    Mimics a process: has poll, terminate, wait and kill.
     """
 
     def __init__(self, command, pattern):
@@ -209,11 +209,11 @@ class Tunnel:
         )
         self.address = None
         self.recent = collections.deque(maxlen=30)
-        self.settled = threading.Event()  # jest adres albo program się skończył
+        self.settled = threading.Event()  # there is an address or the program has exited
         threading.Thread(target=self._read, args=(pattern,), daemon=True).start()
 
     def _read(self, pattern):
-        # Czytamy do końca, żeby tunel nie zablokował się na pełnym buforze.
+        # Read to the end so the tunnel does not block on a full buffer.
         for line in self.process.stdout:
             self.recent.append(line)
             match = not self.address and pattern.search(line)
@@ -245,10 +245,10 @@ class Tunnel:
 
 
 def has_dns(host, tunnel):
-    """Czy adres trafił do DNS. Cloudflare potrafi podać adres, który nigdy nie działa.
+    """Whether the address reached DNS. Cloudflare can hand out an address that never works.
 
-    Pytamy 1.1.1.1 przez HTTPS: zbyt wczesne pytanie systemowego DNS
-    zapamiętałoby brak wpisu.
+    We ask 1.1.1.1 over HTTPS: asking the system DNS too early
+    would cache the missing record.
     """
     request = urllib.request.Request(
         f"https://1.1.1.1/dns-query?name={host}&type=A",
@@ -266,14 +266,14 @@ def has_dns(host, tunnel):
         answered = True
         if answer.get("Answer"):
             return True
-    # Gdy 1.1.1.1 jest niedostępny, nie da się sprawdzić, więc ufamy tunelowi.
+    # If 1.1.1.1 is unreachable we cannot check, so we trust the tunnel.
     return not answered and tunnel.poll() is None
 
 
 def check_address(address, seconds=20):
-    """None, gdy adres przekazuje już do gry, inaczej ostrzeżenie dla gospodarza.
+    """None if the address already reaches the game, otherwise a warning for the host.
 
-    Pod WSL Windows zauważa nowy port dopiero po chwili, więc próbujemy kilka razy.
+    Under WSL, Windows notices a new port only after a while, so we retry a few times.
     """
     deadline = time.monotonic() + seconds
     while True:
@@ -287,14 +287,14 @@ def check_address(address, seconds=20):
 
 
 def open_public(port, report=say, keep=lambda tunnel: tunnel, only=None):
-    """Otwiera adres w internecie. Zwraca (nazwa, tunel, adres) albo None.
+    """Opens an internet address. Returns (name, tunnel, address) or None.
 
-    ngrok idzie pierwszy, bo ma stały adres. Żadna próba nie trwa bez końca.
-    keep() dostaje każdy tunel zaraz po uruchomieniu, żeby dało się go wyłączyć.
+    ngrok goes first because it has a fixed address. No attempt waits forever.
+    keep() receives each tunnel right after it starts, so it can be shut down.
     """
     for name in (only,) if only else TUNNELS:
         if name == "ngrok":
-            # ngrok.exe: program zainstalowany w Windows jest widoczny także z WSL.
+            # ngrok.exe: a program installed in Windows is also visible from WSL.
             program = shutil.which("ngrok") or shutil.which("ngrok.exe")
             if not program:
                 report(t("no_ngrok"))
@@ -330,7 +330,7 @@ def end(process):
 
 
 def wait_for_server(server, port):
-    for _ in range(300):  # pierwszy start bywa wolny
+    for _ in range(300):  # the first start can be slow
         if server.poll() is not None:
             break
         try:
@@ -346,10 +346,10 @@ def stop(*_):
 
 
 def main():
-    # Konsola Windows bez polskich znaków nie może przerwać programu.
+    # A Windows console that cannot show some characters must not crash the program.
     sys.stdout.reconfigure(errors="replace")
     sys.stderr.reconfigure(errors="replace")
-    # Najpierw sam język, żeby pomoc i błędy były już w wybranym.
+    # Language first, so help and errors already use the chosen one.
     first = argparse.ArgumentParser(add_help=False)
     first.add_argument("--lang", choices=messages.LANGUAGES, default=messages.language())
     messages.set_language(first.parse_known_args()[0].lang)
@@ -391,7 +391,7 @@ def main():
             if not opened:
                 sys.exit(t("no_address"))
             name, tunnel, address = opened
-            # Serwer dziedziczy tę zmienną i pokazuje ten adres w kodzie QR.
+            # The server inherits this variable and shows this address in the QR code.
             os.environ["GRA_ADDRESS"] = address
 
         server = start_server(host, options.port)
@@ -401,7 +401,7 @@ def main():
         if lan:
             say(t("same_network", address=f"http://{lan}:{options.port}"))
         warning = None
-        if tunnel and name == "ngrok":  # Cloudflare sprawdziliśmy już w DNS
+        if tunnel and name == "ngrok":  # Cloudflare was already checked in DNS
             warning = check_address(address)
         if not tunnel:
             say(t("stop_hint"))

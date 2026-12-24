@@ -1,6 +1,6 @@
 @echo off
-rem Windows. Przyklad: start.bat --public --lang en
-rem Windows nie uruchomi gry z folderu sieciowego ani z WSL.
+rem Windows. Example: start.bat --public --lang en
+rem Windows cannot run the game from a network folder or from WSL.
 set "HERE=%~dp0"
 if "%HERE:~0,2%"=="\\" (
   echo This folder is on a network or in WSL, so the game cannot run from here.

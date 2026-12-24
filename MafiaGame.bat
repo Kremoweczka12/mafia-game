@@ -1,6 +1,6 @@
 @echo off
-rem Windows: kliknij dwukrotnie, aby otworzyc okienko gry.
-rem Windows nie uruchomi gry z folderu sieciowego ani z WSL.
+rem Windows: double-click to open the game window.
+rem Windows cannot run the game from a network folder or from WSL.
 set "HERE=%~dp0"
 if "%HERE:~0,2%"=="\\" (
   echo This folder is on a network or in WSL, so the game cannot run from here.

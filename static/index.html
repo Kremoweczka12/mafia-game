@@ -7,7 +7,7 @@
 <title></title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-  /* Wygląd gazety z lat 20.–30.: papier, czarna farba, linie i szpalty. */
+  /* 1920s-30s newspaper look: paper, black ink, rules and columns. */
   :root {
     --paper: #efe6d0; --paper-light: #f8f2e2; --paper-dark: #e0d3b4;
     --ink: #1d1912; --soft: #5b5142; --red: #8e2b1e; --green: #2f5d33;
@@ -45,7 +45,7 @@
               font: 500 12px/1.5 var(--cond); text-transform: uppercase; letter-spacing: .12em; }
   .photo img, figure img, #zoom img { filter: grayscale(1) sepia(.28) contrast(1.12); }
 
-  /* Główka gazety (pasek u góry) */
+  /* Masthead (the bar at the top) */
   header { display: flex; align-items: center; gap: 18px; padding: 6px 14px; min-height: 56px;
            background: var(--paper-light) var(--grain); border-bottom: 6px double var(--ink); }
   header h1 { font: 400 30px/1 var(--black); margin-right: auto; }
@@ -73,7 +73,7 @@
   .langSwitch button { padding: 0 8px; font-size: 12px; line-height: 1.6; }
   .langSwitch button[aria-pressed="true"] { background: var(--ink); color: var(--paper-light); }
 
-  /* Strona tytułowa i zebranie rodzin */
+  /* Title page and the gathering of families */
   #menu, #lobby { flex: 1; min-height: 0; overflow: auto; width: 100%; padding: 14px max(14px, calc((100% - 1080px) / 2)) 28px; }
   body.onMenu > header { display: none; }
   .masthead { text-align: center; }
@@ -114,7 +114,7 @@
   #choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
   .family { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: stretch; padding: 9px;
             text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; border-width: 3px; border-style: double; }
-  /* Delikatny odcień w kolorze rodziny; wybrana karta dostaje mocniejszy. */
+  /* A faint tint in the family colour; the selected card gets a stronger one. */
   .family { border-color: var(--family); background: color-mix(in srgb, var(--family) 11%, var(--paper-light)); }
   .family:hover:not(:disabled) { background: color-mix(in srgb, var(--family) 19%, var(--paper-light)); }
   .family:disabled { opacity: 1; }
@@ -157,7 +157,7 @@
   #qrDialog { text-align: center; width: min(440px, 94vw); max-height: 96dvh; }
   #qrDialog .qr { max-width: min(380px, 100%, 58dvh); }
 
-  /* Rozgrywka */
+  /* Gameplay */
   #play { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 10px; padding: 10px; }
   .column { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   #tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -251,7 +251,7 @@
   #continueBar .spinner { width: 28px; height: 28px; margin: 0; }
   #readers { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
 
-  /* Wyniki: dodatek nadzwyczajny */
+  /* Results: the extra edition */
   #results { margin: auto; width: min(1100px, 96vw); max-height: calc(100% - 20px); overflow: auto; text-align: center; border-top: 10px solid; }
   #winner { font: 900 clamp(26px, 5vw, 52px)/1.1 var(--head); text-transform: uppercase; margin: 6px 0; }
   #reason { font-style: italic; color: var(--soft); margin: 0 0 16px; }
@@ -265,7 +265,7 @@
   @media (max-width: 1100px) {
     #report { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  /* Telefon: pionowo (wąsko) i poziomo (nisko). Strona przewija się normalnie. */
+  /* Phone: portrait (narrow) and landscape (short). The page scrolls normally. */
   @media (max-width: 800px), (max-height: 540px) {
     body { height: auto; min-height: 100dvh; overflow: auto; }
     body > header { flex-wrap: wrap; gap: 4px 10px; padding: 5px 8px; min-height: 0; position: sticky; top: 0; z-index: 3; }
@@ -276,7 +276,7 @@
     #turn { font-size: 15px; }
     #clock { font-size: 18px; padding: 0 8px; }
     #roomInfo { font-size: 12px; }
-    #mine:not([hidden]) ~ #roomInfo { display: none; } /* w grze brakuje miejsca */
+    #mine:not([hidden]) ~ #roomInfo { display: none; } /* no room for it during a game */
     #leave { min-height: 32px; font-size: 13px; padding: 2px 8px; }
     .stat .long { display: none; }
     #mine { order: 5; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -287,7 +287,7 @@
     #error { top: auto; bottom: 12px; }
 
     #menu, #lobby { flex: none; overflow: visible; }
-    /* Jedna kolumna: mapa, rozkazy, tabela, depesze. */
+    /* One column: map, orders, table, dispatches. */
     #play { display: flex; flex-direction: column; padding: 6px; gap: 8px; }
     #play .column { display: contents; }
     #tabs { order: 0; }
@@ -325,7 +325,7 @@
     .deck { font-size: 16px; }
     .settingsGrid { grid-template-columns: minmax(0, 1fr); }
   }
-  /* Ekran dotykowy: większe cele; pola 16px, żeby iPhone nie przybliżał strony. */
+  /* Touch screen: larger targets; 16px fields so the iPhone does not zoom the page. */
   @media (pointer: coarse) {
     button, input, select { min-height: 44px; font-size: 16px; }
     summary { padding: 10px 0; }
@@ -578,13 +578,13 @@
 <script src="map.js"></script>
 <script src="qr.js"></script>
 <script>
-// Kolory jak farba drukarska na papierze.
+// Colours like printing ink on paper.
 const COLORS = { Bonanno: "#a3362a", Gambino: "#2d5f80", Genovese: "#47713c", Lucchese: "#c7951c", Colombo: "#714276" };
 const NEUTRAL = "#c9bb98";
 const $ = id => document.getElementById(id);
 
-// Język: z adresu (?lang=en), potem wybrany wcześniej na tym urządzeniu,
-// na końcu ten, z którym gospodarz uruchomił grę. Teksty są w lang/.
+// Language: from the URL (?lang=en), then the one chosen earlier on this device,
+// finally the one the host launched the game with. Texts are in lang/.
 function chooseLanguage() {
   let saved = null;
   try { saved = localStorage.getItem("lang"); } catch {}
@@ -594,11 +594,11 @@ function chooseLanguage() {
 const LANG = chooseLanguage();
 const T = LANGUAGES[LANG];
 
-// Po zmianie strona ładuje się od nowa; do trwającej gry wraca sama.
+// After a change the page reloads; it rejoins a game in progress by itself.
 function switchLanguage(code) {
   try { localStorage.setItem("lang", code); } catch {}
   const address = new URL(location.href);
-  address.searchParams.set("lang", code); // działa też przy zablokowanej pamięci
+  address.searchParams.set("lang", code); // works even when storage is blocked
   location.replace(address);
 }
 
@@ -635,10 +635,10 @@ let shownTurn = null;
 let shownLog = null;
 let shownBought = 0;
 let view = "map";
-let reportedTurns = null; // ile tur było przy ostatnim rysowaniu raportu
-let wasReading = false; // czy poprzedni stan to wspólny ekran raportu
+let reportedTurns = null; // how many turns there were when the report was last drawn
+let wasReading = false; // whether the previous state was the shared report screen
 let resultsClosed = false;
-let selected = null; // dzielnica wybrana na mapie
+let selected = null; // borough selected on the map
 let deadline = null;
 
 function el(tag, text) {
@@ -654,8 +654,8 @@ function dot(family) {
   return node;
 }
 
-// Gra w tej karcie (sessionStorage) i gry zapamiętane na urządzeniu (localStorage),
-// żeby po zamknięciu karty dało się wrócić. Pamięć przeglądarki bywa zablokowana.
+// The game in this tab (sessionStorage) and games remembered on the device (localStorage),
+// so one can return after closing the tab. Browser storage may be blocked.
 const KEEP_MS = 12 * 60 * 60 * 1000;
 
 function readStore(store, key) {
@@ -685,7 +685,7 @@ function forget(session = tabSession()) {
   writeStore("localStorage", "rooms", rooms);
 }
 
-// Zapamiętana gra: ta z linku, a bez linku ostatnia.
+// Remembered game: the one from the link, or the latest if there is no link.
 function savedRoom(invitedCode) {
   const [code, room] = Object.entries(savedRooms())
     .filter(([code, room]) => (!invitedCode || code === invitedCode) && Date.now() - room.at < KEEP_MS)
@@ -697,9 +697,9 @@ function connect(firstMessage) {
   drop();
   const link = socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
   link.started = Date.now();
-  link.joined = false; // czy serwer już nas wpuścił
-  link.entering = firstMessage.type !== "rejoin"; // chroni przed podwójnym „Dołącz”
-  link.asked = 0; // od kiedy czekamy na odpowiedź serwera
+  link.joined = false; // whether the server has let us in yet
+  link.entering = firstMessage.type !== "rejoin"; // guards against a double "Join"
+  link.asked = 0; // since when we have been waiting for the server's reply
   link.onopen = () => { link.asked = Date.now(); send(firstMessage); };
   link.onmessage = event => {
     const message = JSON.parse(event.data);
@@ -713,7 +713,7 @@ function connect(firstMessage) {
       $("error").textContent = "";
     } else if (message.type === "state") {
       state = message;
-      // Liczymy od otrzymanych sekund, więc zegar komputera gracza nie ma znaczenia.
+      // We count from the seconds received, so the player's computer clock does not matter.
       deadline = message.secondsLeft === null ? null : Date.now() + message.secondsLeft * 1000;
       $("error").textContent = "";
       render();
@@ -724,11 +724,11 @@ function connect(firstMessage) {
       drop();
       showMenu();
       $("error").textContent = T.replaced;
-    } else if (message.type === "busy") { // zapamiętana gra trwa w innej karcie
+    } else if (message.type === "busy") { // the remembered game is open in another tab
       drop();
       if (invited) askName("join");
     } else if (link.joined || firstMessage.type !== "rejoin") {
-      $("error").textContent = errorText(message); // zwykły błąd, gra trwa dalej
+      $("error").textContent = errorText(message); // ordinary error, the game goes on
     } else {
       lostRoom(firstMessage, errorText(message));
     }
@@ -740,15 +740,15 @@ function connect(firstMessage) {
   };
 }
 
-// Nie udało się wrócić: tej gry już nie ma (np. po restarcie serwera).
+// Could not return: the game no longer exists (e.g. after a server restart).
 function lostRoom(attempt, reason) {
   forget(attempt);
-  if (attempt.returning) { // nowa karta: po cichu zostajemy w menu
+  if (attempt.returning) { // new tab: quietly stay in the menu
     drop();
     if (invited) askName("join");
     return;
   }
-  // Przeładowujemy stronę, bo otwarta karta może mieć starszą wersję niż nowy serwer.
+  // Reload the page, because an open tab may be older than the new server.
   writeStore("sessionStorage", "notice", `${reason} ${T.startOver}`);
   location.reload();
 }
@@ -769,7 +769,7 @@ function resume() {
   if (session) connect({ type: "rejoin", ...session });
 }
 
-// Telefon po zmianie sieci potrafi nie zauważyć, że połączenie nie żyje, więc pytamy serwer.
+// After a network change a phone may not notice the connection is dead, so we ask the server.
 function checkLink() {
   if (!socket || !tabSession()) return;
   const now = Date.now();
@@ -816,14 +816,14 @@ function render() {
   $("play").hidden = !game || finished;
   $("results").hidden = !finished;
   $("turn").hidden = !game;
-  $("roomInfo").hidden = !game; // w zebraniu kod jest już nad nagłówkiem
+  $("roomInfo").hidden = !game; // in the gathering the code is already above the masthead
   $("leave").hidden = false;
   $("roomCode").textContent = state.code;
   $("identity").hidden = !state.you && !state.watching;
   $("role").textContent = state.you ? T.playingAs : T.youAre;
   $("you").replaceChildren(...(state.you ? [dot(state.you), state.you] : [T.aWatcher]));
   renderClock();
-  // W trakcie gry tytuł ustępuje miejsca wskaźnikom gracza.
+  // During a game the title gives way to the player's indicators.
   $("title").hidden = !!game;
   $("mine").hidden = !game || !state.you;
   const accent = (game && COLORS[state.you]) || "";
@@ -848,7 +848,7 @@ function render() {
   showView(view);
 }
 
-// Po turze wszyscy oglądają raport, dopóki żywi gracze nie klikną „Kontynuuj”.
+// After a turn everyone watches the report until the living players click "Continue".
 function reading() {
   return !!state.game && !state.game.over && state.reading.length > 0;
 }
@@ -887,11 +887,11 @@ function showView(name) {
   $("tabReport").classList.toggle("active", report);
 }
 
-// Po każdej nowej turze automatycznie otwiera jej raport.
+// Automatically opens the report after each new turn.
 function renderReportList(game) {
   const count = game.history.length;
   $("tabReport").disabled = !count;
-  if (reportedTurns === count) return; // nie zmieniamy wybranej tury
+  if (reportedTurns === count) return; // do not change the selected turn
   if (reportedTurns !== null && count > reportedTurns) view = "report";
   reportedTurns = count;
   $("reportTurn").replaceChildren(...[...game.history].reverse().map(({ turn }) => {
@@ -921,7 +921,7 @@ function renderResults(game) {
         && family in region.forces).length,
     };
   });
-  // Zwycięzca, potem rodziny w grze, na końcu odpadłe (później odpadła = wyżej).
+  // Winner first, then families still in, then the eliminated (eliminated later = higher).
   const group = row => row.family === game.winner ? 0 : row.out === undefined ? 1 : 2;
   rows.sort((a, b) => group(a) - group(b) || (b.out || 0) - (a.out || 0)
     || b.regions - a.regions || b.money - a.money || b.soldiers - a.soldiers);
@@ -939,7 +939,7 @@ function renderResults(game) {
     line.className = (index === 0 && winner ? "first " : "") + (row.family === state.you ? "me" : "");
     const name = el("td");
     name.append(dot(row.family), row.family);
-    // Przy remisie rodziny z identycznym wynikiem dzielą miejsce.
+    // In a draw, families with identical results share a place.
     const same = other => group(other) === group(row) && other.out === row.out
       && other.regions === row.regions && other.money === row.money && other.soldiers === row.soldiers;
     line.append(el("td", rows.findIndex(same) + 1), name, el("td", state.players[row.family] || T.bot),
@@ -965,7 +965,7 @@ function table(headers, rows) {
   return node;
 }
 
-// Zdjęcie dzielnicy; kliknięcie powiększa. Bez pliku karta zostaje bez zdjęcia.
+// Borough photo; clicking enlarges it. Without a file the card stays without a photo.
 function photo(region) {
   const frame = button("", T.enlargePhoto(region), () => {
     $("zoomImage").src = image.src;
@@ -990,7 +990,7 @@ function card(title, description, color) {
 }
 
 
-// Zwycięzcę bierzemy z sił, bo właściciel mógł od razu odpaść z gry.
+// The winner is taken from the forces, because the owner may have dropped out at once.
 function strongest(forces) {
   return Object.keys(forces).sort((a, b) => forces[b] - forces[a])[0];
 }
@@ -1002,8 +1002,8 @@ function newsKind({ result, before, forces }) {
   return before ? "calm" : "empty";
 }
 
-// Ile razy taki rodzaj zdarzenia był już w gazecie. Dzięki temu nagłówek wraca
-// dopiero po wyczerpaniu wszystkich, a kod pokoju zmienia, od którego zaczynamy.
+// How many times this kind of event has already been in the paper. This way a headline
+// returns only after all have been used, and the room code changes where we start.
 function headlineNumber(history, turn, region, code) {
   const kind = newsKind(history.find(entry => entry.turn === turn).regions[region]);
   let number = [...code].reduce((sum, sign) => sum + sign.charCodeAt(0), 0);
@@ -1064,10 +1064,10 @@ function renderReport() {
   $("report").replaceChildren(...cards, summary);
 }
 
-// Zdjęcie lidera: resources/portraits/<rodzina>.jpg.
+// Leader photo: resources/portraits/<family>.jpg.
 const familyCards = {};
 
-// Karty powstają raz, żeby zdjęcia nie migały przy każdej zmianie w pokoju.
+// Cards are built once so the photos do not flicker on every change in the room.
 function familyCard(family) {
   const info = T.dossiers[family];
   const card = button("", T.familyTitle(family), () => send({ type: "choose", family }));
@@ -1077,7 +1077,7 @@ function familyCard(family) {
   const image = el("img");
   image.src = "images/" + family;
   image.alt = info.leader;
-  image.onerror = () => image.remove(); // bez zdjęcia zostaje inicjał
+  image.onerror = () => image.remove(); // without a photo the initial stays
   portrait.append(image);
   const body = el("span");
   body.className = "dossier";
@@ -1127,7 +1127,7 @@ function renderLobby() {
   renderInvite();
 }
 
-// Adres, pod którym grę widzą inni (tunel albo sieć lokalna), jeśli serwer go zna.
+// The address at which others see the game (tunnel or local network), if the server knows it.
 let shareAddress = null;
 let shownInvite = null;
 fetch("address").then(response => response.json()).then(data => {
@@ -1135,7 +1135,7 @@ fetch("address").then(response => response.json()).then(data => {
   if (state && !state.game) renderInvite();
 }).catch(() => {});
 
-// null, gdy grę otwarto pod localhost i nie ma adresu, który zadziała na telefonie.
+// null when the game was opened at localhost and there is no address that works on a phone.
 function inviteLink() {
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   if (local && !shareAddress) return null;
@@ -1158,7 +1158,7 @@ function renderInvite() {
   const code = qrcode(0, "M");
   code.addData(link);
   code.make();
-  // Biblioteka rysuje same kwadraty; adres nie trafia do znaczników.
+  // The library draws plain squares; the address never reaches the markup.
   $("qrSmall").innerHTML = $("qrBig").innerHTML = code.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
   $("qrLink").textContent = link;
 }
@@ -1173,7 +1173,7 @@ function renderClock() {
 }
 setInterval(renderClock, 250);
 
-// Czy gracz właśnie układa rozkazy.
+// Whether the player is currently composing orders.
 function ordering() {
   return !!state?.game && !$("orders").hidden;
 }
@@ -1188,7 +1188,7 @@ function renderMap(game) {
   };
   const active = ordering();
   if (!active) selected = null;
-  // Przed końcem tury pokazujemy plan, po nim wysłany rozkaz.
+  // Before the turn ends we show the plan, afterwards the submitted order.
   const planned = active ? readMoves() : (!game.over && state.yourOrder?.moves) || {};
   const focused = document.activeElement?.dataset?.map;
   svg.setAttribute("viewBox", NYC_MAP.viewBox);
@@ -1214,7 +1214,7 @@ function renderMap(game) {
     }
     svg.append(path);
   }
-  // Podpisy rysowane po wszystkich dzielnicach, żeby nic ich nie zasłaniało.
+  // Labels are drawn after all boroughs so nothing covers them.
   for (const [region, { label: [x, y], anchor }] of Object.entries(NYC_MAP.regions)) {
     const owner = game.owners[region];
     const count = planned[region] > 0 ? planned[region] : 0;
@@ -1243,7 +1243,7 @@ function pick(region) {
   renderMap(state.game);
 }
 
-// Okienko wybranej dzielnicy zmienia to samo pole, co formularz rozkazów.
+// The selected borough's popup changes the same field as the orders form.
 function renderPicker(game) {
   $("picker").hidden = !selected;
   if (!selected) return;
@@ -1278,7 +1278,7 @@ function renderFamilies(game) {
 function renderMine(game) {
   if (!state.you) return;
   $("myRegions").textContent = Object.values(game.owners).filter(o => o === state.you).length;
-  // Wyeliminowanej rodziny nie ma w raportach kolejnych tur.
+  // An eliminated family is absent from the reports of later turns.
   const last = game.history.at(-1)?.families[state.you];
   const change = last ? last.after - last.before : 0;
   $("mySoldiers").textContent = game.soldiers[state.you];
@@ -1294,7 +1294,7 @@ function renderActions(game) {
   if (!game.over && alive) {
     if (shownTurn !== game.turn) buildForm(game);
     else {
-      // Po zakupie zerujemy tylko rekrutację, rozmieszczenie zostaje.
+      // After a purchase only the recruitment is reset; the deployment stays.
       if (shownBought !== state.bought) $("recruit").value = 0;
       shownBought = state.bought;
       updateForm();
@@ -1329,12 +1329,12 @@ function renderActions(game) {
     return item;
   }));
 
-  // Gospodarz może pominąć spóźnionych dopiero, gdy sam nie ma już nic do zrobienia.
+  // The host can skip latecomers only once they have nothing left to do themselves.
   $("force").hidden = !state.canForce || game.over || canAct;
   $("force").textContent = waiting ? T.forceWaiting : T.nextTurn;
 }
 
-// Przed każdą nazwą rodziny wstawia kropkę w jej kolorze.
+// Puts a dot in the family's colour before every family name.
 function logLine(line) {
   const node = el("div");
   const names = new RegExp(`(${Object.keys(COLORS).join("|")})`);
@@ -1347,7 +1347,7 @@ function logLine(line) {
 }
 
 function renderLog(game) {
-  if (shownLog === game.history.length) return; // nie psujemy przewijania
+  if (shownLog === game.history.length) return; // do not disturb scrolling
   shownLog = game.history.length;
   const entries = [...game.history].reverse().flatMap(({ turn, lines }) =>
     [el("h4", T.turnName(turn)),
@@ -1364,7 +1364,7 @@ function button(text, title, onclick) {
   return node;
 }
 
-// Pole liczbowe z przyciskami -, + i Max; limit() mówi, ile jeszcze można dodać.
+// Number field with -, + and Max buttons; limit() says how much more can be added.
 function stepper(id, limit, change) {
   const node = el("div");
   node.className = "stepper";
@@ -1394,7 +1394,7 @@ function maxRecruits() {
   return Math.floor(state.game.money[state.you] / state.game.soldierCost);
 }
 
-// Zatwierdzony zakup jest już wliczony w żołnierzy i kasę.
+// A confirmed purchase is already counted in the soldiers and the cash.
 function freeSoldiers() {
   const sent = Object.values(readMoves()).reduce((a, b) => a + b, 0);
   return state.game.soldiers[state.you] - sent;
@@ -1474,7 +1474,7 @@ function buildSettings() {
   );
 }
 
-// Puste pole wysyłamy jako null, żeby serwer zgłosił błąd zamiast przyjąć 0.
+// An empty field is sent as null so the server reports an error instead of accepting 0.
 function readSettings() {
   const settings = { income: {} };
   for (const input of $("settingsForm").querySelectorAll("input")) {
@@ -1488,7 +1488,7 @@ function readSettings() {
 
 fetch("settings").then(response => response.json()).then(data => { defaults = data; buildSettings(); });
 
-// Bez imienia nie wchodzimy do pokoju, tylko o nie pytamy.
+// Without a name we do not enter the room, we ask for one.
 let pendingType = null;
 
 function askName(type) {
@@ -1501,14 +1501,14 @@ function askName(type) {
 $("nameForm").onsubmit = event => {
   event.preventDefault();
   $("name").value = $("nameAsk").value.trim();
-  $("name").onchange(); // zapamiętuje imię na tym urządzeniu
+  $("name").onchange(); // remembers the name on this device
   $("nameDialog").close();
   enterRoom(pendingType);
 };
 $("nameCancel").onclick = () => $("nameDialog").close();
 
 function enterRoom(type) {
-  if (socket?.entering) return; // już wchodzimy
+  if (socket?.entering) return; // already entering
   if (!$("name").value.trim()) return askName(type);
   const message = { type, name: $("name").value, code: $("code").value };
   if (type === "create" && defaults) message.settings = readSettings();
@@ -1538,7 +1538,7 @@ $("tabReport").onclick = () => showView("report");
 $("reportTurn").onchange = renderReport;
 $("orders").oninput = updateForm;
 $("buy").onclick = () => {
-  $("buy").disabled = true; // chroni przed podwójnym kliknięciem
+  $("buy").disabled = true; // guards against a double click
   send({ type: "buy", turn: state.game.turn, count: Number($("recruit").value) });
 };
 $("orders").onsubmit = event => {
@@ -1552,33 +1552,33 @@ async function copyInvite() {
   try {
     await navigator.clipboard.writeText(link);
   } catch {
-    info = T.copyByHand; // np. zwykłe http w sieci lokalnej
+    info = T.copyByHand; // e.g. plain http on a local network
   }
   $("inviteInfo").textContent = info + link;
 }
 $("invite").onclick = copyInvite;
 $("share").onclick = () => navigator.share({ title: T.gameName, text: T.shareText(state.code), url: inviteLink() })
-  .catch(() => {}); // zamknięcie okna udostępniania to nie błąd
+  .catch(() => {}); // closing the share sheet is not an error
 $("showQr").onclick = $("qrSmall").onclick = () => $("qrDialog").showModal();
 $("qrClose").onclick = $("qrBig").onclick = () => $("qrDialog").close();
 $("watch").onclick = () => send({ type: "choose", family: "widz" });
 $("joinAd").onsubmit = event => { event.preventDefault(); enterRoom("join"); };
 $("showAll").onclick = () => $("menu").classList.remove("invited");
-// Telefon po wygaszeniu ekranu zrywa połączenie; sprawdzamy od razu po odblokowaniu.
+// A phone drops the connection when the screen sleeps; we check right after unlocking.
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || !socket) return;
   if (socket.readyState > WebSocket.OPEN) return resume();
   socket.asked = 0;
   checkLink();
 });
-// Imię zostaje na tym urządzeniu; pamięć przeglądarki bywa zablokowana.
+// The name stays on this device; browser storage may be blocked.
 try { $("name").value = localStorage.getItem("name") || ""; } catch {}
 $("name").onchange = () => { try { localStorage.setItem("name", $("name").value); } catch {} };
 $("zoom").onclick = () => $("zoom").close();
 
 translatePage();
 
-// Link z zaproszeniem wpisuje kod pokoju i ma pierwszeństwo przed inną zapisaną grą.
+// An invitation link fills in the room code and takes precedence over another saved game.
 const invited = (new URLSearchParams(location.search).get("code") || "").toUpperCase();
 if (invited) {
   $("code").value = invited;
@@ -1591,7 +1591,7 @@ writeStore("sessionStorage", "notice", null);
 if (tabSession()) {
   resume();
 } else {
-  // Po zamknięciu karty wracamy do zapamiętanej gry. Nowego gościa z kodu QR pytamy o imię.
+  // After closing the tab we return to the remembered game. A new guest from the QR code is asked for a name.
   const room = savedRoom(invited);
   if (room) connect({ type: "rejoin", ...room, returning: true });
   else if (invited) askName("join");

@@ -1,4 +1,4 @@
-"""Prosty losowy bot."""
+"""Simple random bot."""
 
 import random
 
@@ -9,12 +9,12 @@ def bot_order(game, family, rng=random):
     recruit = game.money[family] // game.settings["soldierCost"]
     income = game.settings["income"]
     army = game.soldiers[family] + recruit
-    # Wysyła 40-90% armii do 1-3 rejonów, częściej tych bardziej dochodowych.
+    # Sends 40-90% of the army to 1-3 regions, favouring the more profitable ones.
     to_send = max(1, int(army * rng.uniform(0.4, 0.9)))
     targets = set(
         rng.choices(
             list(REGIONS),
-            weights=[income[r] + 1 for r in REGIONS],  # +1: dochód może wynosić 0
+            weights=[income[r] + 1 for r in REGIONS],  # +1: income can be 0
             k=rng.randint(1, 3),
         )
     )

@@ -18,7 +18,7 @@ class GameTest(unittest.TestCase):
     def test_battle(self):
         game = Game()
         game.resolve({A: order(Manhattan=20), B: order(Manhattan=10), C: order(Manhattan=5)})
-        # Straty w walce po 10, 10 i 5; B i C dodatkowo -2 za brak rejonu.
+        # Battle losses of 10, 10 and 5; B and C additionally -2 for holding no region.
         self.assertEqual([game.soldiers[f] for f in (A, B, C)], [20, 18, 23])
         self.assertEqual(game.owners["Manhattan"], A)
         self.assertEqual(game.money[A], 50)

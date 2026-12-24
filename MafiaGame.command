@@ -1,3 +1,3 @@
 #!/bin/sh
-# macOS: kliknij dwukrotnie, aby otworzyć okienko gry.
+# macOS: double-click to open the game window.
 cd "$(dirname "$0")" && exec python3 gui.py

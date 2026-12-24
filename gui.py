@@ -1,4 +1,4 @@
-"""Okienko do włączania i wyłączania gry bez terminala."""
+"""Small window to start and stop the game without a terminal."""
 
 import asyncio
 import json
@@ -19,7 +19,7 @@ import messages
 import start
 from messages import t
 
-# Wybrany język okienka i gry zostaje między uruchomieniami.
+# The chosen window and game language persists between launches.
 LANGUAGE_FILE = Path.home() / ".mafia-game-language"
 LANGUAGE_NAMES = {"pl": "Polski", "en": "English"}
 ICON_PNG = start.ROOT / "icon.png"
@@ -41,7 +41,7 @@ class Launcher:
         self.window = window
         self.processes = []
         self.lock = threading.Lock()
-        self.run_id = 0  # zmiana unieważnia trwające uruchamianie
+        self.run_id = 0  # changing it invalidates a launch in progress
         self.messages = queue.Queue()
 
         window.resizable(False, False)
@@ -58,7 +58,7 @@ class Launcher:
         self.poll()
 
     def build(self):
-        """Układa okienko od nowa, w wybranym języku."""
+        """Lays out the window again in the chosen language."""
         window = self.window
         window.title(t("name"))
         for child in window.winfo_children():
@@ -105,10 +105,10 @@ class Launcher:
         try:
             LANGUAGE_FILE.write_text(self.language.get(), encoding="utf-8")
         except OSError:
-            pass  # wybór zadziała do zamknięcia okienka
+            pass  # the choice lasts until the window is closed
         self.build()
 
-    # --- stan okienka ---
+    # --- window state ---
 
     def show_stopped(self, text):
         self.running = False
@@ -127,7 +127,7 @@ class Launcher:
             button.state(["!disabled"])
         webbrowser.open(address)
 
-    # --- akcje ---
+    # --- actions ---
 
     def toggle(self):
         if self.running:
@@ -144,14 +144,14 @@ class Launcher:
         ).start()
 
     def launch(self, run_id, mode):
-        """Działa w osobnym wątku; z okienkiem rozmawia tylko przez kolejkę."""
+        """Runs in a separate thread; talks to the window only through a queue."""
 
         def report(kind, *data):
             self.messages.put((run_id, kind, data))
 
         def keep(process):
             with self.lock:
-                if run_id != self.run_id:  # w międzyczasie kliknięto "Wyłącz"
+                if run_id != self.run_id:  # "Stop" was clicked in the meantime
                     start.end(process)
                     raise SystemExit
                 self.processes.append(process)
@@ -188,7 +188,7 @@ class Launcher:
         except SystemExit as error:
             if error.code:
                 report("error", str(error.code))
-        except Exception as error:  # okienko ma pokazać każdy błąd
+        except Exception as error:  # the window must show every error
             report("error", t("error", error=error))
 
     def poll(self):
@@ -242,20 +242,20 @@ class Launcher:
 
 
 def create_shortcut():
-    """Tworzy ikonę uruchamiającą okienko; zwraca jej położenie."""
+    """Creates an icon that launches the window; returns its location."""
     script = start.ROOT / "gui.py"
     name = t("name")
-    file_name = "Mafia Game"  # nazwy plików po angielsku, opisy w wybranym języku
+    file_name = "Mafia Game"  # file names in English, descriptions in the chosen language
     python = Path(sys.executable)
     folder, icon = start.ROOT, ICON_ICO
     arguments = f'"{script}"'
-    if start.FROZEN:  # skrót prowadzi prosto do MafiaGame.exe
+    if start.FROZEN:  # the shortcut points straight to MafiaGame.exe
         folder, icon, arguments = python.parent, python, ""
     if start.WINDOWS:
         windowless = python.with_name("pythonw.exe")
         if not start.FROZEN and windowless.exists():
             python = windowless
-        # Ścieżki idą przez zmienne środowiskowe, więc nie trzeba ich cytować.
+        # Paths go through environment variables, so they need no quoting.
         code = (
             "$desktop = [Environment]::GetFolderPath('Desktop');"
             "$path = Join-Path $desktop 'Mafia Game.lnk';"
@@ -286,7 +286,7 @@ def create_shortcut():
         return str(target)
 
     def quoted(path):
-        # Cytowanie argumentów w polu Exec plików .desktop
+        # Quoting of arguments in the Exec field of .desktop files
         text = str(path)
         for sign in ("\\", '"', "`", "$"):
             text = text.replace(sign, "\\" + sign)
@@ -308,12 +308,12 @@ def create_shortcut():
 
 
 def selftest(report_path):
-    """Sprawdza zbudowany program bez klikania i zapisuje wynik do pliku."""
+    """Checks the built program without clicking and writes the result to a file."""
     lines = []
     try:
         port = next(p for p in range(8080, 8100) if start.port_is_free("127.0.0.1", p))
         base = f"http://127.0.0.1:{port}"
-        for attempt in (1, 2):  # drugi raz: ponowne włączenie po wyłączeniu
+        for attempt in (1, 2):  # second pass: starting again after a stop
             server = start.start_server("127.0.0.1", port)
             start.wait_for_server(server, port)
             for path in ("/", "/map.js", "/qr.js", "/config.js", "/lang/pl.js", "/lang/en.js", "/fonts/fonts.css", "/settings", "/images/Manhattan",
@@ -322,7 +322,7 @@ def selftest(report_path):
                     lines.append(f"{attempt} {path} {response.status} {len(response.read())}")
             asyncio.run(check_game(port, lines))
             start.end(server)
-            lines.append(f"{attempt} wyłączony: {start.port_is_free('127.0.0.1', port)}")
+            lines.append(f"{attempt} stopped: {start.port_is_free('127.0.0.1', port)}")
         version = subprocess.run(
             [start.cloudflared(), "--version"], capture_output=True, text=True, **start.HIDDEN
         )

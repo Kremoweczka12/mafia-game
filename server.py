@@ -1,4 +1,4 @@
-"""Serwer: pokoje i WebSocket. Stan gry tylko w pamięci."""
+"""Server: rooms and WebSocket. Game state lives in memory only."""
 
 import asyncio
 import json
@@ -17,26 +17,26 @@ from messages import LANGUAGES, language
 
 MAX_ROOMS = 100
 MAX_NAME = 20
-TIME_LIMITS = (0, 30, 60, 90, 120, 180, 240, 300, 600)  # sekundy na decyzję, 0 = bez limitu
-REPORT_LIMITS = (0, 15, 30, 60, 90, 120, 180, 240, 300, 600)  # sekundy na przejrzenie raportu
-# Po tylu sekundach bez połączenia za gracza gra bot (zdąży wrócić po wygaszeniu ekranu).
+TIME_LIMITS = (0, 30, 60, 90, 120, 180, 240, 300, 600)  # seconds per decision, 0 = no limit
+REPORT_LIMITS = (0, 15, 30, 60, 90, 120, 180, 240, 300, 600)  # seconds to read the report
+# After this many seconds without a connection a bot plays for the player (long enough to return after the screen sleeps).
 AWAY_SECONDS = 60
-# Gdy nikt inny już nie gra, na rozłączonego czekamy najwyżej tyle.
+# When nobody else is playing, we wait at most this long for the disconnected player.
 GIVE_UP_SECONDS = 300
-# Gra, w której nikt nie jest połączony, stoi, a po tym czasie jest usuwana.
+# A game with nobody connected stands still and is deleted after this time.
 EMPTY_SECONDS = 600
-# W poczekalni rozłączony znika po tym czasie (gdy nie ma tam nikogo: po EMPTY_SECONDS).
+# In the lobby a disconnected player disappears after this time (if nobody is there: after EMPTY_SECONDS).
 LOBBY_SECONDS = 120
-# Ochrona przed zalewaniem serwera wiadomościami i pokojami.
+# Protection against flooding the server with messages and rooms.
 MAX_ROOMS_PER_ADDRESS = 8
-MAX_MESSAGE = 4096  # znaków; prawdziwe wiadomości mają ich kilkaset
-BURST = 40  # tyle wiadomości naraz, potem MESSAGES_PER_SECOND
+MAX_MESSAGE = 4096  # characters; real messages are a few hundred
+BURST = 40  # this many messages at once, then MESSAGES_PER_SECOND
 MESSAGES_PER_SECOND = 10
-SEND_SECONDS = 10  # dłużej na odbiorcę nie czekamy
+SEND_SECONDS = 10  # we do not wait longer for a recipient
 MAX_QUEUE = 20
 STATIC = Path(__file__).parent / "static"
-# Zdjęcia: resources/<nazwa>.<rozszerzenie>, gdzie nazwa to dzielnica (staten-island)
-# albo "title" (strona tytułowa). Portrety liderów: resources/portraits/<rodzina>.*
+# Photos: resources/<name>.<extension>, where name is a borough (staten-island)
+# or "title" (title page). Leader portraits: resources/portraits/<family>.*
 RESOURCES = Path(__file__).parent / "resources"
 IMAGE_TYPES = {
     ".jpg": "image/jpeg",
@@ -44,7 +44,7 @@ IMAGE_TYPES = {
     ".png": "image/png",
     ".webp": "image/webp",
 }
-# Przeglądarka ma zawsze pobierać aktualną stronę, zgodną z serwerem.
+# The browser must always fetch the current page, matching the server.
 NO_CACHE = {"Cache-Control": "no-store"}
 
 app = FastAPI()
@@ -57,18 +57,18 @@ def now():
 
 
 class Connection:
-    """Połączenie z jedną przeglądarką.
+    """Connection to one browser.
 
-    Wysyłką zajmuje się osobne zadanie, więc ktoś, kto nie odbiera danych,
-    nie wstrzymuje pozostałych graczy.
+    Sending is handled by a separate task, so someone who does not read
+    their data does not hold up the other players.
     """
 
     def __init__(self, socket):
         self.socket = socket
-        self.queue = []  # (rodzaj, gotowy tekst)
+        self.queue = []  # (kind, ready-made text)
         self.wake = asyncio.Event()
         self.closing = False
-        self.heard = now()  # ostatnia wiadomość od przeglądarki
+        self.heard = now()  # last message from the browser
         self.tokens, self.filled = BURST, now()
         self.task = asyncio.create_task(self.run())
 
@@ -76,9 +76,9 @@ class Connection:
         if self.closing:
             return
         kind = message["type"]
-        if kind == "state":  # liczy się tylko najnowszy stan
+        if kind == "state":  # only the latest state matters
             self.queue = [item for item in self.queue if item[0] != "state"]
-        # Tekst powstaje od razu, bo stan gry może się zmienić przed wysłaniem.
+        # The text is built right away because the game state may change before sending.
         self.queue.append((kind, json.dumps(message)))
         if len(self.queue) > MAX_QUEUE:
             self.queue.clear()
@@ -86,12 +86,12 @@ class Connection:
         self.wake.set()
 
     def close(self):
-        """Dosyła to, co czeka, i kończy połączenie."""
+        """Sends what is waiting, then closes the connection."""
         self.closing = True
         self.wake.set()
 
     def allow(self):
-        """Czy ta wiadomość mieści się w limicie."""
+        """Whether this message fits within the limit."""
         time = now()
         self.heard = time
         self.tokens = min(BURST, self.tokens + (time - self.filled) * MESSAGES_PER_SECOND)
@@ -110,14 +110,14 @@ class Connection:
                 await self.wake.wait()
                 self.wake.clear()
             await asyncio.wait_for(self.socket.close(), SEND_SECONDS)
-        except Exception:  # zerwane albo zapchane połączenie: nie ma do kogo wysyłać
+        except Exception:  # broken or clogged connection: nobody to send to
             pass
         finally:
             self.closing = True
 
 
 def clean_name(raw):
-    """Bez znaków sterujących i niepełnych znaków, których nie da się odesłać."""
+    """Without control characters and incomplete characters that cannot be sent back."""
     name = "".join(c for c in str(raw or "") if c.isprintable()).strip()
     return name[:MAX_NAME].strip() or "Mr. X"
 
@@ -125,44 +125,44 @@ def clean_name(raw):
 class Room:
     def __init__(self, code, settings=None, address=None):
         self.code = code
-        self.address = address  # skąd utworzono pokój
+        self.address = address  # where the room was created from
         self.settings = parse_settings(settings)
-        self.game = None  # None = poczekalnia
+        self.game = None  # None = lobby
         # token -> {"id", "name", "family", "watching", "socket", "away", "watchdog"}
-        # "socket" to obiekt Connection albo None.
+        # "socket" is a Connection object or None.
         self.members = {}
-        self.host = None  # token gospodarza
+        self.host = None  # host's token
         self.orders = {}
-        self.recruits = {}  # zakupy zatwierdzone w bieżącej turze
-        self.reading = set()  # rodziny, które jeszcze czytają raport z tury
+        self.recruits = {}  # purchases confirmed this turn
+        self.reading = set()  # families still reading the turn report
         self.time_limit = 0
         self.report_limit = 0
         self.deadline = None
         self.timer = None
-        self.cleanup = None  # odliczanie do usunięcia opuszczonej gry
+        self.cleanup = None  # countdown to deleting an abandoned game
 
     def add_member(self, name, socket):
-        """Wpuszcza do pokoju. Rodzinę wybiera się dopiero w środku."""
+        """Lets someone into the room. The family is chosen only once inside."""
         if self.game:
             raise GameError("game_in_progress")
-        # Gospodarz może być widzem, więc poza nim mieści się 5 graczy.
+        # The host may be a spectator, so besides the host there is room for 5 players.
         if sum(token != self.host for token in self.members) >= len(FAMILIES):
             raise GameError("room_full")
         token = secrets.token_urlsafe(16)
         self.members[token] = {
-            "id": secrets.token_hex(4),  # publiczny, do wskazania gracza
+            "id": secrets.token_hex(4),  # public, used to point at a player
             "name": clean_name(name),
             "family": None,
             "watching": False,
             "socket": socket,
-            "away": False,  # True = rozłączony tak długo, że gra za niego bot
+            "away": False,  # True = disconnected so long that a bot plays for them
             "watchdog": None,
         }
         self.host = self.host or token
         return token
 
     def choose(self, token, choice):
-        """Wybór rodziny albo "widz" (tylko gospodarz)."""
+        """Choice of a family or "watcher" (host only)."""
         if self.game:
             raise GameError("game_in_progress")
         member = self.members[token]
@@ -178,8 +178,8 @@ class Room:
         member["family"], member["watching"] = choice, False
 
     def remove_member(self, token):
-        """Wyjście z pokoju zwalnia rodzinę; w trakcie gry przejmuje ją bot."""
-        self.come_back(token)  # anuluje czekanie na powrót
+        """Leaving the room frees the family; during a game a bot takes it over."""
+        self.come_back(token)  # cancels waiting for the return
         family = self.members.pop(token)["family"]
         if token == self.host:
             connected = (t for t, m in self.members.items() if m["socket"] is not None)
@@ -194,7 +194,7 @@ class Room:
         self.pause_if_empty()
 
     def kick(self, token, target):
-        """Gospodarz usuwa gracza z poczekalni."""
+        """The host removes a player from the lobby."""
         if self.game:
             raise GameError("game_in_progress")
         if token != self.host:
@@ -209,7 +209,7 @@ class Room:
                 return
 
     def close(self):
-        """Usuwa pokój i wszystkie jego odliczania."""
+        """Deletes the room and all its countdowns."""
         for token in self.members:
             self.come_back(token)
         for task in (self.timer, self.cleanup):
@@ -218,10 +218,10 @@ class Room:
         rooms.pop(self.code, None)
 
     def hand_to_bot(self, family):
-        """Reszta przestaje czekać na rodzinę, którą od teraz gra bot."""
+        """The others stop waiting for a family that a bot now plays."""
         if not self.game or self.game.over or family not in self.game.alive:
             return
-        if not self.connected():  # nikt nie patrzy, więc boty nie grają dalej
+        if not self.connected():  # nobody is watching, so the bots do not play on
             return
         was_reading = bool(self.reading)
         self.reading.discard(family)
@@ -234,18 +234,18 @@ class Room:
             self.advance()
 
     def playing(self):
-        """Czy ktoś obecny ma jeszcze żywą rodzinę."""
+        """Whether anyone present still has a living family."""
         return any(f in self.game.alive for f in self.humans())
 
     def can_force(self, token):
-        """Nie czekać na innych może gospodarz, dopóki sam nie odpadł."""
+        """The host may skip waiting for the others, as long as they are still in."""
         family = self.members[token]["family"]
         return token == self.host and (
             not self.game or not family or family in self.game.alive
         )
 
     def pass_host(self):
-        """Gdy gospodarz odpadł albo go nie ma, prowadzi ktoś, kto gra."""
+        """When the host is out or absent, someone who is playing takes over."""
         if not self.game or self.game.over or self.host not in self.members:
             return
         if self.can_force(self.host) and not self.members[self.host]["away"]:
@@ -256,7 +256,7 @@ class Room:
                 return
 
     def disconnected(self, token):
-        """Zerwane połączenie: po chwili bot albo wyjście, ale można wrócić."""
+        """Dropped connection: after a while a bot or exit, but the player can return."""
         self.come_back(token)
         member = self.members[token]
         if not self.game:
@@ -266,7 +266,7 @@ class Room:
         self.pause_if_empty()
 
     async def leave_lobby_later(self, token):
-        """Kto zamknął kartę w poczekalni, nie trzyma rodziny bez końca."""
+        """Someone who closed the tab in the lobby does not hold a family forever."""
         waited = 0
         while True:
             await asyncio.sleep(LOBBY_SECONDS)
@@ -274,7 +274,7 @@ class Room:
             member = self.members.get(token)
             if not member or member["socket"] is not None or self.game:
                 return
-            # Sam w pokoju (np. wysyła zaproszenie z telefonu) ma więcej czasu.
+            # Alone in the room (e.g. sending an invitation from a phone) gets more time.
             if self.connected() or waited >= EMPTY_SECONDS:
                 self.remove_member(token)
                 await self.broadcast()
@@ -284,7 +284,7 @@ class Room:
         return any(m["socket"] is not None for m in self.members.values())
 
     def pause_if_empty(self):
-        """Wszyscy wyszli: zegar staje, a porzucona gra po czasie znika."""
+        """Everyone left: the timer stops and the abandoned game disappears after a while."""
         if not self.game or self.connected():
             return
         if self.timer and self.timer is not asyncio.current_task():
@@ -306,9 +306,9 @@ class Room:
             self.cleanup = None
         if not self.game or self.game.over:
             return
-        # Pod nieobecność innych mogło już nie być na kogo czekać.
+        # While the others were away there may have been nobody left to wait for.
         self.reading &= set(self.humans())
-        # Powrót obserwatora (np. odświeżenie strony) nie może przewijać tur.
+        # A watcher returning (e.g. refreshing the page) must not advance turns.
         if self.playing() and not self.reading and not self.waiting_for():
             self.advance()
         else:
@@ -334,7 +334,7 @@ class Room:
             await self.give_up(token)
 
     async def give_up(self, token):
-        """Obserwatorzy nie czekają bez końca: nieobecny oddaje rodzinę botowi."""
+        """Watchers do not wait forever: an absent one hands the family to a bot."""
         await asyncio.sleep(GIVE_UP_SECONDS - AWAY_SECONDS)
         while True:
             member = self.members.get(token)
@@ -360,7 +360,7 @@ class Room:
             for token, m in self.members.items()
             if not m["family"] and not m["watching"]
         ]
-        # Rozłączeni bez rodziny nie blokują startu.
+        # Disconnected players without a family do not block the start.
         blocking = [
             self.members[t]["name"]
             for t in undecided
@@ -379,27 +379,27 @@ class Room:
         self.start_timer()
 
     def players(self):
-        """rodzina -> członek pokoju, który nią gra."""
+        """family -> room member playing it."""
         return {m["family"]: m for m in self.members.values() if m["family"]}
 
     def humans(self):
-        """Rodziny, którymi naprawdę ktoś teraz gra."""
+        """Families that someone is really playing right now."""
         return {f: m for f, m in self.players().items() if not m["away"]}
 
     def absent(self):
-        """Żywe rodziny, których gracz rozłączył się i jeszcze może wrócić."""
+        """Living families whose player disconnected and may still return."""
         return [f for f, m in self.players().items() if m["away"] and f in self.game.alive]
 
     def watched(self):
-        """Czy grę samych botów prowadzi gospodarz-widz."""
+        """Whether a host-spectator runs a bots-only game."""
         return self.host in self.members and self.members[self.host]["watching"]
 
     def on_hold(self):
-        """Zostali sami obserwatorzy: czekamy, aż nieobecny wróci (patrz give_up)."""
+        """Only watchers are left: we wait for the absent one to return (see give_up)."""
         return bool(self.absent()) and not self.playing() and not self.watched()
 
     def unstick(self):
-        """Gdy nie ma kto popchnąć tury, boty kończą grę."""
+        """When nobody can push the turn along, the bots finish the game."""
         if not self.game or self.game.over or not self.connected() or self.reading:
             return
         if not (self.playing() or self.absent() or self.watched()):
@@ -416,7 +416,7 @@ class Room:
         orders = dict(self.orders)
         humans = self.humans()
         for family in self.game.alive:
-            # Zatwierdzony rozkaz zostaje, nawet jeśli gracz zaraz potem wyszedł.
+            # A confirmed order stays even if the player left right afterwards.
             if family not in humans and family not in orders:
                 orders[family] = bot_order(self.game, family)
         self.game.resolve(orders)
@@ -424,7 +424,7 @@ class Room:
         self.recruits = {}
 
     def buy(self, family, count):
-        """Zatwierdza zakup żołnierzy. Do końca tury widzi go tylko kupujący."""
+        """Confirms a soldier purchase. Until the turn ends only the buyer sees it."""
         if type(count) is not int or count < 1:
             raise GameError("how_many")
         self.check_report_closed()
@@ -439,7 +439,7 @@ class Room:
             raise GameError("report_open")
 
     def close_report(self, family):
-        """Gracz kliknął „Kontynuuj”. Po ostatnim rusza nowa tura i jej czas."""
+        """A player clicked "Continue". After the last one a new turn and its timer start."""
         if family not in self.reading:
             return
         self.reading.discard(family)
@@ -447,13 +447,13 @@ class Room:
             self.start_timer()
 
     def order(self, family, moves):
-        """Rozkaz z zatwierdzonym wcześniej zakupem."""
+        """Order with the previously confirmed purchase."""
         return self.game.check_order(
             family, {"recruit": self.recruits.get(family, 0), "moves": moves}
         )
 
     def view(self, family):
-        """Stan gry widziany przez daną rodzinę, z jej zakupem z tej tury."""
+        """Game state as seen by a given family, with its purchase from this turn."""
         if not self.game:
             return None
         state = self.game.state()
@@ -465,15 +465,15 @@ class Room:
         return state
 
     def advance(self):
-        """Rozlicza turę, gdy wszyscy żywi gracze oddali rozkazy."""
+        """Resolves the turn once all living players have submitted orders."""
         if not self.game or self.game.over or self.waiting_for():
             return
         if self.on_hold():
-            self.start_timer()  # gasi zegar, który zostałby z tej tury
+            self.start_timer()  # stops the timer left over from this turn
             return
         self.resolve()
-        # Gdy odpadli wszyscy ludzie, boty dogrywają partię do końca,
-        # chyba że ogląda ją gospodarz-widz (wtedy tura po turze).
+        # When all humans are out, the bots play the game to the end,
+        # unless a host-spectator is watching (then turn by turn).
         watched = self.watched()
         while not (watched or self.game.over or self.waiting_for() or self.absent()):
             self.resolve()
@@ -483,7 +483,7 @@ class Room:
         self.start_timer()
 
     def start_timer(self):
-        """Odlicza czas na raport albo na rozkazy."""
+        """Counts down the time for the report or for orders."""
         if self.timer and self.timer is not asyncio.current_task():
             self.timer.cancel()
         self.timer = self.deadline = None
@@ -498,7 +498,7 @@ class Room:
         await self.broadcast()
 
     def skip_missing(self):
-        """Zamyka raport za spóźnionych, a przy rozkazach liczy ich jako pas."""
+        """Closes the report for latecomers, and counts missing orders as a pass."""
         if self.reading:
             self.reading.clear()
             self.start_timer()
@@ -513,7 +513,7 @@ class Room:
         return max(0, math.ceil(self.deadline - asyncio.get_running_loop().time()))
 
     async def broadcast(self):
-        """Wkłada stan do kolejek graczy; nie czeka, aż go odbiorą."""
+        """Puts the state into the players' queues; does not wait for them to receive it."""
         self.pass_host()
         for token, member in self.members.items():
             if member["socket"] is None:
@@ -547,7 +547,7 @@ class Room:
                 "timeLimit": self.time_limit,
                 "settings": self.settings,
                 "secondsLeft": self.seconds_left(),
-                # Gracz widzi tylko własny rozkaz.
+                # A player sees only their own order.
                 "yourOrder": self.orders.get(member["family"]),
                 "bought": self.recruits.get(member["family"], 0),
                 "game": self.view(member["family"]),
@@ -556,7 +556,7 @@ class Room:
 
 
 def make_space(address):
-    """Pilnuje limitów pokoi. Trwających gier czekających na graczy nie rusza."""
+    """Enforces room limits. Games in progress that wait for players are left alone."""
 
     def abandoned(room):
         return not room.connected() and (not room.game or room.game.over)
@@ -575,7 +575,7 @@ def make_space(address):
 
 
 async def in_use(message):
-    """Czy gracz, pod którego chce wejść nowa karta, ma już otwartą inną."""
+    """Whether the player a new tab wants to join as already has another one open."""
     room = rooms.get(str(message.get("code", "")).strip().upper())
     token = message.get("token")
     member = room.members.get(token) if room and isinstance(token, str) else None
@@ -592,7 +592,7 @@ async def in_use(message):
 
 
 def enter(message, connection, address=None):
-    """Tworzy pokój, dołącza lub wraca. Zwraca (pokój, token)."""
+    """Creates a room, joins or returns. Returns (room, token)."""
     action = message.get("type")
     if action == "create":
         make_space(address)
@@ -611,7 +611,7 @@ def enter(message, connection, address=None):
         token = message.get("token")
         if isinstance(token, str) and token in room.members:
             old = room.members[token]["socket"]
-            if old and old is not connection:  # ta sama osoba w innej karcie
+            if old and old is not connection:  # the same person in another tab
                 old.send({"type": "replaced"})
                 old.close()
             room.members[token]["socket"] = connection
@@ -622,7 +622,7 @@ def enter(message, connection, address=None):
 
 
 def act(message, room, token):
-    """Akcje osoby, która jest już w pokoju."""
+    """Actions of someone who is already in the room."""
     action = message.get("type")
     family = room.members[token]["family"]
     if action == "choose":
@@ -630,7 +630,7 @@ def act(message, room, token):
     elif action == "kick":
         room.kick(token, message.get("id"))
     elif action == "leave":
-        # Po końcu gry nic nie zmieniamy, żeby w wynikach zostały nazwiska.
+        # After the game ends nothing changes, so the names stay in the results.
         if not (room.game and room.game.over):
             room.remove_member(token)
     elif action == "start":
@@ -655,12 +655,12 @@ def act(message, room, token):
             room.orders[family] = room.order(family, message.get("moves", {}))
             room.advance()
     elif action == "force":
-        # Gdy ktoś się rozłączył, gospodarz nie musi na niego czekać.
+        # When someone disconnected, the host need not wait for them.
         if not room.can_force(token) or not room.game or room.game.over:
             raise GameError("cannot_force")
         if message.get("turn") != room.game.turn:
             raise GameError("turn_over")
-        # Spóźnione kliknięcie z ekranu raportu nie może pominąć rozkazów.
+        # A late click from the report screen must not skip the orders.
         if message.get("reading", False) != bool(room.reading):
             return
         room.skip_missing()
@@ -685,7 +685,7 @@ def qr_library():
 
 @app.get("/config.js")
 def config():
-    """Język wybrany przy uruchomieniu; gracz może go u siebie zmienić."""
+    """Language chosen at launch; a player can change it on their own device."""
     code = f'const DEFAULT_LANG = "{language()}";\nconst LANGUAGES = {{}};\n'
     return Response(code, media_type="text/javascript", headers=NO_CACHE)
 
@@ -699,13 +699,13 @@ def translation(code: str):
 
 @app.get("/address")
 def share_address():
-    """Adres dla innych graczy, ustawiany przez start.py (do kodu QR)."""
+    """Address for other players, set by start.py (for the QR code)."""
     return {"address": os.environ.get("GRA_ADDRESS")}
 
 
 @app.get("/images/{name}")
 def image(name: str):
-    # Nazwa z adresu służy tylko do porównania, nie trafia do ścieżki pliku.
+    # The name from the URL is only compared, it never reaches a file path.
     folder = RESOURCES / "portraits" if name in FAMILIES else RESOURCES
     if name in (*REGIONS, *FAMILIES, "title") and folder.is_dir():
         wanted = name.lower().replace(" ", "-")
@@ -724,7 +724,7 @@ def default_settings():
 @app.websocket("/ws")
 async def websocket(socket: WebSocket):
     await socket.accept()
-    # Za tunelem Cloudflare wszyscy łączą się z 127.0.0.1, adres jest w nagłówku.
+    # Behind a Cloudflare tunnel everyone connects from 127.0.0.1; the address is in a header.
     address = socket.headers.get("cf-connecting-ip") or (socket.client and socket.client.host)
     connection = Connection(socket)
     room = token = None
@@ -742,12 +742,12 @@ async def websocket(socket: WebSocket):
                 message = json.loads(text)
                 if not isinstance(message, dict):
                     raise GameError("bad_message")
-                if message.get("type") in ("ping", "pong"):  # czy połączenie żyje
+                if message.get("type") in ("ping", "pong"):  # is the connection alive
                     if message["type"] == "ping":
                         connection.send({"type": "pong"})
                     continue
                 if room is None:
-                    # "returning": nowa karta wraca do zapamiętanej gry.
+                    # "returning": a new tab returns to the remembered game.
                     if message.get("returning") and await in_use(message):
                         connection.send({"type": "busy"})
                         continue
@@ -758,14 +758,14 @@ async def websocket(socket: WebSocket):
             except GameError as error:
                 connection.send({"type": "error", "code": error.code, "params": error.params})
                 continue
-            except (ValueError, RecursionError):  # także niepoprawny JSON
+            except (ValueError, RecursionError):  # also invalid JSON
                 connection.send({"type": "error", "code": "bad_message", "params": {}})
                 continue
             await room.broadcast()
-            if token not in room.members:  # wyjście z poczekalni
+            if token not in room.members:  # leaving the lobby
                 break
     except (WebSocketDisconnect, KeyError, RuntimeError):
-        pass  # KeyError: ramka binarna; RuntimeError: połączenie już zamknięte
+        pass  # KeyError: binary frame; RuntimeError: connection already closed
     finally:
         connection.close()
         member = room.members.get(token) if room else None
