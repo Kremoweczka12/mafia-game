@@ -42,4 +42,11 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist\MafiaGame.exe dist\MafiaGame.exe.sha256 --title "${{ github.ref_name }}" --generate-notes
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag dist\MafiaGame.exe dist\MafiaGame.exe.sha256 --clobber
+          } else {
+            gh release create $tag dist\MafiaGame.exe dist\MafiaGame.exe.sha256 --title $tag --generate-notes
+          }
