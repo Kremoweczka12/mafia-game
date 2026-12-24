@@ -1,0 +1,12 @@
+.venv/
+.tools/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+# backups of original photos (not used by the game)
+old_photos/
+# local tunnel/credentials
+.env
+*.log

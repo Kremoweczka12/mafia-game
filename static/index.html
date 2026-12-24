@@ -1,0 +1,1601 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efe6d0">
+<title></title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  /* Wygląd gazety z lat 20.–30.: papier, czarna farba, linie i szpalty. */
+  :root {
+    --paper: #efe6d0; --paper-light: #f8f2e2; --paper-dark: #e0d3b4;
+    --ink: #1d1912; --soft: #5b5142; --red: #8e2b1e; --green: #2f5d33;
+    --black: 'UnifrakturMaguntia', 'Old English Text MT', serif;
+    --head: 'Playfair Display', Georgia, serif;
+    --body: 'Old Standard TT', Georgia, serif;
+    --cond: 'Oswald', 'Arial Narrow', sans-serif;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .14 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { background: var(--paper) var(--grain); }
+  body { font-family: var(--body); font-size: 15px; background: var(--paper) var(--grain); color: var(--ink);
+         margin: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  h1, h2, h3, h4 { margin: 0; }
+  h3 { font: 600 13px/1.3 var(--cond); text-transform: uppercase; letter-spacing: .12em;
+       border-bottom: 1px solid var(--ink); padding-bottom: 3px; margin-bottom: 8px; }
+  input, select, button { font: inherit; padding: 5px 10px; border: 1px solid var(--ink); border-radius: 0;
+                          background: var(--paper-light); color: var(--ink); }
+  button { cursor: pointer; font-family: var(--cond); font-weight: 500; text-transform: uppercase;
+           letter-spacing: .06em; box-shadow: 2px 2px 0 var(--ink); touch-action: manipulation; }
+  button:hover:not(:disabled) { background: var(--paper-dark); }
+  button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+  button:disabled { opacity: .45; cursor: default; box-shadow: none; }
+  button.primary { background: var(--ink); color: var(--paper-light); font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: var(--red); }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .panel { background: var(--paper-light); border: 1px solid var(--ink); border-top: 4px double var(--ink); padding: 10px 12px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; border: 1px solid var(--ink); }
+  .kicker { font: 600 13px/1.3 var(--cond); text-transform: uppercase; letter-spacing: .2em; color: var(--red); margin: 0; }
+  .headline { font: 900 clamp(30px, 6.4vw, 64px)/1.02 var(--head); text-transform: uppercase; text-align: center; text-wrap: balance; }
+  .deck { font: italic 400 18px/1.35 var(--body); text-align: center; margin: 6px 0 0; color: var(--soft); }
+  .dateline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 3px 0;
+              border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink);
+              font: 500 12px/1.5 var(--cond); text-transform: uppercase; letter-spacing: .12em; }
+  .photo img, figure img, #zoom img { filter: grayscale(1) sepia(.28) contrast(1.12); }
+
+  /* Główka gazety (pasek u góry) */
+  header { display: flex; align-items: center; gap: 18px; padding: 6px 14px; min-height: 56px;
+           background: var(--paper-light) var(--grain); border-bottom: 6px double var(--ink); }
+  header h1 { font: 400 30px/1 var(--black); margin-right: auto; }
+  header h1 small { font: italic 14px var(--body); color: var(--soft); }
+  #turn { margin-left: auto; font: 900 21px var(--head); }
+  #clock { font: 700 24px var(--cond); font-variant-numeric: tabular-nums; background: var(--ink); color: var(--paper-light); padding: 0 14px; }
+  #clock.urgent { background: var(--red); }
+  #roomInfo { font-size: 13px; }
+  #roomInfo strong { font-family: var(--cond); font-size: 16px; letter-spacing: .12em; }
+  #identity small { display: block; font: italic 12px var(--body); color: var(--soft); }
+  #identity strong { font: 900 20px var(--head); }
+  #identity .dot { width: 14px; height: 14px; }
+  #mine { display: flex; flex-wrap: wrap; }
+  .stat { min-width: 90px; border: 1px solid var(--ink); border-bottom: 4px solid var(--family, var(--ink));
+          margin-right: -1px; padding: 1px 12px; text-align: center; white-space: nowrap; }
+  .stat small { display: block; font: 500 11px var(--cond); text-transform: uppercase; letter-spacing: .1em; color: var(--soft); }
+  .stat strong { font: 900 22px/1.2 var(--head); }
+  .stat em { font: 400 13px var(--body); color: var(--soft); }
+  #error { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 10; width: max-content; max-width: 92vw;
+           background: var(--red); color: var(--paper-light); border: 3px double var(--paper-light); padding: 8px 16px;
+           box-shadow: 3px 3px 0 var(--ink); text-align: center; }
+  #error:empty { display: none; }
+  .langSwitch { display: inline-flex; gap: 6px; }
+  p.langSwitch { display: flex; justify-content: center; margin: 14px 0 0; }
+  .langSwitch button { padding: 0 8px; font-size: 12px; line-height: 1.6; }
+  .langSwitch button[aria-pressed="true"] { background: var(--ink); color: var(--paper-light); }
+
+  /* Strona tytułowa i zebranie rodzin */
+  #menu, #lobby { flex: 1; min-height: 0; overflow: auto; width: 100%; padding: 14px max(14px, calc((100% - 1080px) / 2)) 28px; }
+  body.onMenu > header { display: none; }
+  .masthead { text-align: center; }
+  .ears { display: grid; grid-template-columns: 170px 1fr 170px; align-items: center; gap: 12px; }
+  .ear { border: 1px solid var(--ink); padding: 6px 8px; font: italic 13px/1.3 var(--body); }
+  .ear b { display: block; font: 600 12px var(--cond); font-style: normal; text-transform: uppercase; letter-spacing: .1em; }
+  .masthead h1 { font: 400 clamp(46px, 11vw, 104px)/1.05 var(--black); padding: 0 0 6px; }
+  #menu > .headline { border-top: 1px solid var(--ink); margin-top: 12px; padding-top: 10px; }
+  #menu > .deck { padding-bottom: 12px; border-bottom: 4px double var(--ink); }
+  .front { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; margin-top: 16px; }
+  .lead { border-right: 1px solid var(--ink); padding-right: 22px; }
+  figure { margin: 0 0 12px; }
+  figure img { display: block; width: 100%; height: 300px; object-fit: cover; border: 1px solid var(--ink); }
+  figcaption { font: italic 13px/1.4 var(--body); color: var(--soft); border-bottom: 1px solid var(--ink); padding: 4px 0; }
+  .story { columns: 2; column-gap: 20px; column-rule: 1px solid #1d191266; text-align: justify; hyphens: auto; line-height: 1.45; }
+  .story p { margin: 0 0 8px; }
+  .story p:first-child::first-letter { float: left; font: 400 52px/.85 var(--black); padding: 4px 6px 0 0; }
+  .ads { display: flex; flex-direction: column; gap: 12px; align-self: start; }
+  .ad { border: 3px double var(--ink); background: var(--paper-light); padding: 12px 14px; }
+  .ad h2 { font: 900 22px/1.1 var(--head); text-align: center; text-transform: uppercase; margin-bottom: 8px; }
+  .ad p { margin: 6px 0 10px; text-align: center; font-style: italic; color: var(--soft); }
+  .field { display: block; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .12em; }
+  .field input { display: block; width: 100%; margin-top: 3px; font: 400 19px var(--body); }
+  #code { font: 700 22px var(--cond); letter-spacing: .3em; text-transform: uppercase; text-align: center; }
+  .wide { width: 100%; padding: 10px; font-size: 17px; margin-top: 10px; }
+  #menu:not(.invited) #showAll { display: none; }
+  #menu.invited #createAd { display: none; }
+  #menu.invited #joinAd { order: 1; border-width: 6px; }
+  #menu.invited #showAll { order: 2; align-self: center; }
+  summary { cursor: pointer; font: 500 13px var(--cond); text-transform: uppercase; letter-spacing: .1em; margin-top: 10px; }
+
+  #lobby > .headline { font-size: clamp(28px, 5vw, 50px); margin-top: 10px; }
+  #lobby > .deck { border-bottom: 4px double var(--ink); padding-bottom: 10px; }
+  .lobbyTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .lobbyTop strong { font: 700 17px var(--cond); letter-spacing: .14em; }
+  .lobbyGrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; margin-top: 16px; }
+  .lobbyGrid aside { border-left: 1px solid var(--ink); padding-left: 22px; }
+  #choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+  .family { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: stretch; padding: 9px;
+            text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; border-width: 3px; border-style: double; }
+  /* Delikatny odcień w kolorze rodziny; wybrana karta dostaje mocniejszy. */
+  .family { border-color: var(--family); background: color-mix(in srgb, var(--family) 11%, var(--paper-light)); }
+  .family:hover:not(:disabled) { background: color-mix(in srgb, var(--family) 19%, var(--paper-light)); }
+  .family:disabled { opacity: 1; }
+  .family.taken { background: color-mix(in srgb, var(--family) 17%, var(--paper-dark))
+                  repeating-linear-gradient(-45deg, transparent 0 6px, #1d191214 6px 7px); }
+  .family.chosen { background: color-mix(in srgb, var(--family) 24%, var(--paper-light)); outline: 4px solid var(--family); outline-offset: -1px; }
+  .portrait { position: relative; display: grid; place-items: center; align-self: start; width: 96px; height: 124px;
+              background: var(--family); border: 1px solid var(--ink); box-shadow: inset 0 0 0 3px var(--family), inset 0 0 0 4px var(--paper-light);
+              color: var(--paper-light); font: 400 54px/1 var(--black); overflow: hidden; }
+  .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; filter: grayscale(1) sepia(.28) contrast(1.12); }
+  .dossier { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .dossier b { font: 900 21px/1.1 var(--head); border-bottom: 3px solid var(--family); padding-bottom: 2px; }
+  .dossier i { font: italic 13px var(--body); color: var(--soft); }
+  .dossier > span { font: 400 14px/1.35 var(--body); }
+  .dossier small { margin-top: auto; font: 600 12px var(--cond); text-transform: uppercase; letter-spacing: .12em; color: var(--red); overflow-wrap: anywhere; }
+  #watch { margin-top: 12px; width: 100%; }
+  .note { font-style: italic; color: var(--soft); margin: 8px 0 16px; }
+  #playerList { margin: 0; padding: 0; list-style: none; }
+  #playerList li { display: flex; align-items: baseline; gap: 4px; padding: 5px 0; border-bottom: 1px dotted var(--ink); }
+  #playerList li span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+  #playerList li span:nth-child(3) { margin-left: auto; font-style: italic; color: var(--soft); }
+  #playerList .kick { font-size: 13px; padding: 2px 8px; min-height: 32px; }
+  #inviteBox { text-align: center; }
+  .qr { display: block; width: 100%; max-width: 220px; margin: 0 auto; padding: 0; background: #fff; box-shadow: none; line-height: 0; }
+  .qr:hover:not(:disabled) { background: #fff; }
+  .qr svg { width: 100%; height: auto; }
+  .bigCode { font: 700 34px var(--cond); letter-spacing: .3em; margin: 6px 0; user-select: all; }
+  .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #inviteInfo, #qrLink { display: block; font-size: 13px; color: var(--soft); overflow-wrap: anywhere; user-select: all; margin-top: 8px; }
+  #qrWarning { border: 2px solid var(--red); color: var(--red); padding: 8px; margin: 0 0 8px; text-align: left; font-size: 14px; }
+  #qrWarning code { overflow-wrap: anywhere; }
+  #rules { font-size: 13px; color: var(--soft); }
+  #settings label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  #waitHost { font-style: italic; text-align: center; }
+  dialog { background: var(--paper-light); color: var(--ink); border: 6px double var(--ink); padding: 14px; }
+  dialog::backdrop { background: #140f08d9; }
+  #nameDialog { text-align: center; width: min(360px, 94vw); }
+  #nameDialog h2 { font: 900 26px/1.15 var(--head); margin: 4px 0 14px; }
+  #nameDialog .field { text-align: left; }
+  #qrDialog { text-align: center; width: min(440px, 94vw); max-height: 96dvh; }
+  #qrDialog .qr { max-width: min(380px, 100%, 58dvh); }
+
+  /* Rozgrywka */
+  #play { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 10px; padding: 10px; }
+  .column { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  #tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #tabs button.active { background: var(--ink); color: var(--paper-light); }
+  #report { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: 10px; }
+  .card { display: flex; flex-direction: column; background: var(--paper-light); border: 1px solid var(--ink); border-top: 6px solid; padding: 6px 8px; }
+  .card .photo { position: relative; flex: 1 0 130px; margin: 2px 0 6px; padding: 0; border: 1px solid var(--ink); box-shadow: none; overflow: hidden; cursor: zoom-in; }
+  .card .photo:active { transform: none; }
+  .card .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .card > strong { order: -1; font: 600 13px var(--cond); text-transform: uppercase; letter-spacing: .16em; text-align: center; border-bottom: 1px solid var(--ink); }
+  .card p { margin: 4px 0 4px; font: 900 19px/1.15 var(--head); text-align: center; text-transform: uppercase; text-wrap: balance; }
+  .card p.lead-text { margin: 0 4px 8px; font: italic 400 14px/1.4 var(--body); text-transform: none; text-wrap: pretty; }
+  .card table { font-size: 13px; }
+  .card td, .card th { padding: 1px 3px; }
+  .card td:nth-child(2), .card th:nth-child(2) { text-align: right; }
+  #zoom { padding: 8px; cursor: zoom-out; max-width: 94vw; max-height: 90dvh; }
+  #zoom img { display: block; max-width: calc(94vw - 28px); max-height: calc(88dvh - 28px); }
+
+  #mapPanel { position: relative; flex: 1; min-height: 0; padding: 6px; border: 3px double var(--ink);
+              background: repeating-linear-gradient(0deg, #cfd0bc 0 4px, #b9bcaa 4px 5px); }
+  svg#map { display: block; width: 100%; height: 100%; }
+  #map path.region { stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+  #map path.mine { stroke-width: 3; }
+  #map .clickable { cursor: pointer; }
+  #map path.clickable:hover, #map path.clickable:focus { filter: brightness(1.18); outline: none; }
+  #map path.selected { stroke: var(--red); stroke-width: 4.5; stroke-dasharray: 9 4; }
+  #map line { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  #map rect.tag { fill: var(--paper-light); stroke-width: 4; }
+  #map text { fill: var(--ink); text-anchor: middle; font-family: var(--body); font-size: 19px; }
+  #map text.title { font-family: var(--head); font-weight: 900; }
+  #map text.planned { fill: var(--red); font-family: var(--cond); font-weight: 700; }
+  #picker { position: absolute; right: 10px; bottom: 10px; width: 236px; background: var(--paper-light); border: 3px double var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 8px 10px; }
+  #picker strong { font: 900 18px var(--head); }
+  #picker p { margin: 2px 0 6px; font-size: 13px; color: var(--soft); }
+  #picker .stepper { justify-content: center; }
+  #mapHint { position: absolute; left: 12px; top: 8px; font: italic 14px var(--body); background: var(--paper-light); border: 1px solid var(--ink); padding: 1px 8px; pointer-events: none; }
+
+  .settingsGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 8px 0; }
+  .settingsGrid label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+  .settingsGrid input { width: 68px; padding: 2px 6px; flex: none; }
+  .settingsGrid h3 { grid-column: 1 / -1; margin: 8px 0 2px; }
+  .ads .settingsGrid { grid-template-columns: minmax(0, 1fr); }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 3px 6px; text-align: right; border-bottom: 1px dotted #1d191288; }
+  td:nth-child(-n+2), th:nth-child(-n+2) { text-align: left; }
+  th { font: 600 11px var(--cond); text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--ink); }
+  #familiesPanel { padding: 4px 10px; font-size: 13px; overflow-x: auto; white-space: nowrap; }
+  #familiesPanel td { padding: 1px 6px; }
+  tr:last-child td { border-bottom: 0; }
+  tr.me { background: var(--paper-dark); font-weight: 700; }
+  tr.out { opacity: .45; text-decoration: line-through; }
+
+  #actions { display: flex; flex-direction: column; gap: 8px; }
+  #orders { display: flex; flex-direction: column; gap: 8px; }
+  .step { padding: 8px 10px; }
+  .stepHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; border-bottom: 1px solid var(--ink); padding-bottom: 4px; }
+  .stepHead h3 { margin: 0; border: 0; padding: 0; }
+  .badge { border: 1px solid var(--ink); padding: 0 10px; font: 500 13px/1.6 var(--cond); white-space: nowrap; }
+  .badge.bad { background: var(--red); color: var(--paper-light); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .row small, .hint { color: var(--soft); font-size: 13px; }
+  .stepper { display: flex; gap: 4px; }
+  .stepper input { width: 62px; padding: 2px 4px; text-align: center; appearance: textfield; }
+  .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { appearance: none; }
+  .stepper button { padding: 2px 0; width: 30px; }
+  .stepper button.max { width: 46px; font-size: 12px; }
+  #submit, #force { width: 100%; }
+  #buy { white-space: nowrap; padding: 3px 12px; }
+  #unbought { margin: 0; color: var(--red); font-size: 13px; text-align: center; }
+  #submit { padding: 8px; font-size: 18px; }
+  #status { text-align: center; padding: 18px 12px; }
+  #status p { margin: 8px 0 0; color: var(--soft); }
+  #status strong { font: 900 20px var(--head); }
+  .spinner { width: 38px; height: 38px; margin: 0 auto 10px; border-radius: 50%; border: 4px solid var(--paper-dark); border-top-color: var(--ink); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #ready { list-style: none; padding: 0; margin: 12px 0 0; text-align: left; }
+  #ready li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dotted var(--ink); }
+  #ready .done, #readers .done { color: var(--green); font-weight: 700; }
+  #logPanel { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
+  #log { flex: 1; min-height: 0; overflow-y: auto; font-size: 14px; }
+  #log h4 { position: sticky; top: 0; background: var(--paper-light); padding: 4px 0; border-bottom: 1px solid var(--ink); font: 900 14px var(--head); }
+  #log div { padding: 2px 0; }
+  #log div.mine { background: var(--paper-dark); }
+  #log .dot { margin: 0 3px 0 0; width: 9px; height: 9px; }
+
+  #play.reading { grid-template-columns: minmax(0, 1fr); }
+  #play.reading > .side, #play.reading #tabs { display: none; }
+  #continueBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 24px; }
+  #continueBar button { padding: 10px 40px; font-size: 18px; }
+  #continueBar #skip { padding: 6px 12px; font-size: 14px; }
+  #continueBar .spinner { width: 28px; height: 28px; margin: 0; }
+  #readers { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+
+  /* Wyniki: dodatek nadzwyczajny */
+  #results { margin: auto; width: min(1100px, 96vw); max-height: calc(100% - 20px); overflow: auto; text-align: center; border-top: 10px solid; }
+  #winner { font: 900 clamp(26px, 5vw, 52px)/1.1 var(--head); text-transform: uppercase; margin: 6px 0; }
+  #reason { font-style: italic; color: var(--soft); margin: 0 0 16px; }
+  .scroll { overflow-x: auto; }
+  #results table { font-size: 15px; white-space: nowrap; }
+  #results td, #results th { padding: 7px 8px; text-align: right; }
+  #results td:nth-child(-n+4), #results th:nth-child(-n+4) { text-align: left; }
+  #results tr.first { font-weight: 700; font-size: 17px; }
+  #results button { margin: 16px 5px 4px; padding: 8px 18px; }
+
+  @media (max-width: 1100px) {
+    #report { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* Telefon: pionowo (wąsko) i poziomo (nisko). Strona przewija się normalnie. */
+  @media (max-width: 800px), (max-height: 540px) {
+    body { height: auto; min-height: 100dvh; overflow: auto; }
+    body > header { flex-wrap: wrap; gap: 4px 10px; padding: 5px 8px; min-height: 0; position: sticky; top: 0; z-index: 3; }
+    header h1 { font-size: 24px; }
+    header h1 small { display: none; }
+    #identity small { display: none; }
+    #identity strong { font-size: 16px; }
+    #turn { font-size: 15px; }
+    #clock { font-size: 18px; padding: 0 8px; }
+    #roomInfo { font-size: 12px; }
+    #mine:not([hidden]) ~ #roomInfo { display: none; } /* w grze brakuje miejsca */
+    #leave { min-height: 32px; font-size: 13px; padding: 2px 8px; }
+    .stat .long { display: none; }
+    #mine { order: 5; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stat { min-width: 0; padding: 0 2px; }
+    .stat small { font-size: 9px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+    .stat strong { font-size: 17px; }
+    .stat em { font-size: 11px; }
+    #error { top: auto; bottom: 12px; }
+
+    #menu, #lobby { flex: none; overflow: visible; }
+    /* Jedna kolumna: mapa, rozkazy, tabela, depesze. */
+    #play { display: flex; flex-direction: column; padding: 6px; gap: 8px; }
+    #play .column { display: contents; }
+    #tabs { order: 0; }
+    #report, #mapPanel { order: 1; }
+    #actions { order: 2; }
+    #familiesPanel { order: 3; }
+    #logPanel { order: 4; }
+    #continueBar { order: 5; position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -5px 12px #1d191255; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); gap: 6px 14px; }
+    #report { grid-template-columns: minmax(0, 1fr); grid-auto-rows: min-content; flex: none; overflow: visible; }
+    .card .photo { flex: none; height: 130px; min-height: 130px; }
+    #mapPanel { flex: none; }
+    svg#map { height: auto; aspect-ratio: 1; max-height: 78dvh; margin: 0 auto; }
+    #mapHint { position: static; text-align: center; }
+    #picker { position: fixed; left: 0; right: 0; bottom: 0; width: auto; z-index: 4; padding-bottom: max(8px, env(safe-area-inset-bottom)); box-shadow: 0 -6px 16px #1d191288; }
+    #pickerClose { display: block; width: 100%; margin-top: 8px; }
+    #familiesPanel { padding: 4px; font-size: 12px; }
+    #familiesPanel td, #familiesPanel th { padding: 2px 3px; }
+    #familiesPanel td:nth-child(2), #familiesPanel th:nth-child(2) { display: none; }
+    #logPanel { flex: none; height: 260px; }
+    .row { flex-wrap: wrap; }
+    .row .stepper, #recruitStepper { margin-left: auto; }
+    #results { max-height: none; margin: 8px auto; }
+  }
+  @media (max-width: 760px) {
+    #menu, #lobby { padding: 10px 12px 24px; }
+    .ears { grid-template-columns: 1fr; }
+    .ear { display: none; }
+    .dateline { justify-content: center; font-size: 11px; }
+    .front, .lobbyGrid { grid-template-columns: minmax(0, 1fr); }
+    .front .ads { order: -1; }
+    .lead { border: 0; border-top: 4px double var(--ink); padding: 14px 0 0; }
+    .lobbyGrid aside { border: 0; border-top: 4px double var(--ink); padding: 14px 0 0; }
+    figure img { height: 190px; }
+    .story { columns: 1; text-align: left; }
+    .deck { font-size: 16px; }
+    .settingsGrid { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* Ekran dotykowy: większe cele; pola 16px, żeby iPhone nie przybliżał strony. */
+  @media (pointer: coarse) {
+    button, input, select { min-height: 44px; font-size: 16px; }
+    summary { padding: 10px 0; }
+    .stepper input, .settingsGrid input { font-size: 16px; }
+    .stepper button { width: 44px; }
+    .stepper button.max { width: 52px; font-size: 14px; }
+    .stepper input { width: 52px; }
+    #submit { min-height: 54px; }
+    #buy { padding: 3px 16px; }
+    .field input { font-size: 19px; }
+    #code { font-size: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+</style>
+</head>
+<body class="onMenu">
+<header>
+  <h1 id="title"><span data-i18n="gameName"></span> <small data-i18n="tagline"></small></h1>
+  <span id="identity" hidden><small id="role"></small><strong id="you"></strong></span>
+  <div id="mine" hidden>
+    <div class="stat"><small data-i18n="statRegions"></small><strong id="myRegions"></strong></div>
+    <div class="stat"><small data-i18n="statSoldiers"></small><strong><span id="mySoldiers"></span> <em id="myChange"></em></strong></div>
+    <div class="stat"><small data-i18n="statMoney"></small><strong id="myMoney"></strong></div>
+    <div class="stat"><small><span data-i18n="statIncome"></span><span class="long" data-i18n="statIncomeLong"></span></small><strong id="myIncome"></strong></div>
+  </div>
+  <span id="turn" hidden></span>
+  <span id="clock" data-i18n-title="clockTitle" hidden></span>
+  <span id="roomInfo" hidden><span data-i18n="room"></span> <strong id="roomCode"></strong></span>
+  <button id="leave" data-i18n="leave" hidden></button>
+</header>
+<div id="error" role="alert"></div>
+
+<section id="menu">
+  <div class="masthead">
+    <div class="ears">
+      <div class="ear"><b data-i18n="weather"></b><span data-i18n="weatherText"></span></div>
+      <h1 data-i18n="gameName"></h1>
+      <div class="ear"><b data-i18n="notice"></b><span data-i18n="noticeText"></span></div>
+    </div>
+    <div class="dateline"><span data-i18n="tagline"></span><span data-i18n="special"></span><span data-i18n="price"></span><span class="langSwitch"></span></div>
+  </div>
+  <h2 class="headline" data-i18n="headline"></h2>
+  <p class="deck" data-i18n="deck"></p>
+  <div class="front">
+    <article class="lead">
+      <figure>
+        <img src="images/title" data-i18n-alt="photoAlt" alt=""
+             onerror="if (this.src.endsWith('title')) this.src = 'images/Brooklyn'; else this.parentNode.remove()">
+        <figcaption data-i18n="photoCaption"></figcaption>
+      </figure>
+      <div class="story">
+        <p data-i18n="story1"></p>
+        <p data-i18n="story2"></p>
+        <p data-i18n="story3"></p>
+      </div>
+    </article>
+    <div class="ads">
+      <div class="ad">
+        <label class="field"><span data-i18n="yourName"></span>
+          <input id="name" maxlength="20" autocomplete="nickname" enterkeyhint="done"></label>
+      </div>
+      <div class="ad" id="createAd">
+        <h2 data-i18n="createTitle"></h2>
+        <p data-i18n="createText"></p>
+        <button id="create" type="button" class="primary wide" data-i18n="createRoom"></button>
+        <details>
+          <summary data-i18n="finePrint"></summary>
+          <div id="settingsForm" class="settingsGrid"></div>
+          <button id="defaults" type="button" data-i18n="restoreDefaults"></button>
+        </details>
+      </div>
+      <form class="ad" id="joinAd">
+        <h2 data-i18n="joinTitle"></h2>
+        <label class="field"><span data-i18n="roomCode"></span>
+          <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off"
+                 spellcheck="false" enterkeyhint="go"></label>
+        <button id="join" class="primary wide" data-i18n="join"></button>
+      </form>
+      <button id="showAll" type="button" data-i18n="ownRoom"></button>
+    </div>
+  </div>
+</section>
+
+<section id="lobby" hidden>
+  <div class="dateline lobbyTop">
+    <span><span data-i18n="room"></span> <strong id="lobbyCode"></strong></span>
+    <span class="langSwitch"></span>
+    <button id="showQr" type="button" class="primary" data-i18n="showQr"></button>
+  </div>
+  <h2 class="headline" data-i18n="lobbyHeadline"></h2>
+  <p class="deck" data-i18n="lobbyDeck"></p>
+  <div class="lobbyGrid">
+    <div>
+      <h3 data-i18n="familiesTitle"></h3>
+      <div id="choices"></div>
+      <button id="watch" type="button" data-i18n="watchOnly"></button>
+      <p class="note" data-i18n="botsNote"></p>
+      <h3 data-i18n="attendance"></h3>
+      <ul id="playerList"></ul>
+    </div>
+    <aside>
+      <div id="inviteBox">
+        <h3 data-i18n="invitation"></h3>
+        <p id="qrWarning" hidden></p>
+        <button id="qrSmall" type="button" class="qr" data-i18n-aria-label="enlargeQr"></button>
+        <div class="bigCode" id="inviteCode"></div>
+        <div class="buttons">
+          <button id="invite" type="button" data-i18n="copyInvite"></button>
+          <button id="share" type="button" data-i18n="share" hidden></button>
+        </div>
+        <small id="inviteInfo"></small>
+      </div>
+      <h3 style="margin-top:18px" data-i18n="terms"></h3>
+      <p id="rules"></p>
+      <p id="waitHost" data-i18n="waitHost"></p>
+      <div id="settings">
+        <label><span data-i18n="decisionTime"></span>
+          <select id="timeLimit">
+            <option value="0"></option>
+            <option value="30"></option>
+            <option value="60"></option>
+            <option value="90"></option>
+            <option value="120"></option>
+            <option value="180" selected></option>
+            <option value="240"></option>
+            <option value="300"></option>
+            <option value="600"></option></select></label>
+        <label><span data-i18n="reportTime"></span>
+          <select id="reportLimit">
+            <option value="0"></option>
+            <option value="15"></option>
+            <option value="30"></option>
+            <option value="60"></option>
+            <option value="90"></option>
+            <option value="120" selected></option>
+            <option value="180"></option>
+            <option value="240"></option>
+            <option value="300"></option>
+            <option value="600"></option></select></label>
+        <button id="start" type="button" class="primary wide" data-i18n="startGame"></button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<dialog id="nameDialog" aria-labelledby="nameTitle">
+  <form id="nameForm">
+    <p class="kicker" data-i18n="attendance"></p>
+    <h2 id="nameTitle" data-i18n="whatName"></h2>
+    <label class="field"><span data-i18n="yourName"></span>
+      <input id="nameAsk" maxlength="20" required pattern=".*\S.*" autocomplete="nickname" enterkeyhint="go"></label>
+    <button id="nameOk" class="primary wide"></button>
+    <button id="nameCancel" type="button" class="wide" data-i18n="cancel"></button>
+    <p class="langSwitch"></p>
+  </form>
+</dialog>
+
+<dialog id="qrDialog" data-i18n-aria-label="qrDialogLabel">
+  <p class="kicker" data-i18n="scanToJoin"></p>
+  <button id="qrBig" type="button" class="qr" data-i18n-aria-label="close"></button>
+  <div class="bigCode" id="qrCode"></div>
+  <small id="qrLink"></small>
+  <p><button id="qrClose" type="button" data-i18n="close"></button></p>
+</dialog>
+
+<section id="results" class="panel" hidden>
+  <p class="kicker" data-i18n="extra"></p>
+  <h2 id="winner"></h2>
+  <p id="reason"></p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th data-i18n="place"></th><th data-i18n="family"></th><th data-i18n="player"></th><th data-i18n="status"></th><th data-i18n="regions"></th><th data-i18n="cashColumn"></th><th data-i18n="soldiers"></th>
+        <th data-i18n="earned"></th><th data-i18n="recruits"></th><th data-i18n="battleLosses"></th><th data-i18n="battlesWon"></th></tr></thead>
+      <tbody id="ranking"></tbody>
+    </table>
+  </div>
+  <button id="review" type="button" data-i18n="review"></button>
+  <button id="toMenu" type="button" class="primary" data-i18n="backToMenu"></button>
+</section>
+
+<main id="play" hidden>
+  <div class="column">
+    <nav id="tabs">
+      <button id="tabMap" type="button" data-i18n="tabMap"></button>
+      <button id="tabReport" type="button" data-i18n="tabReport"></button>
+      <button id="tabResults" type="button" data-i18n="tabResults"></button>
+      <select id="reportTurn" data-i18n-aria-label="reportTurn"></select>
+    </nav>
+    <div id="report" hidden></div>
+    <div id="mapPanel" class="panel">
+      <svg id="map" role="group" data-i18n-aria-label="mapLabel"></svg>
+      <div id="mapHint" data-i18n="mapHint" hidden></div>
+      <div id="picker" hidden>
+        <strong id="pickerName"></strong>
+        <p id="pickerInfo"></p>
+        <div id="pickerStepper"></div>
+        <button id="pickerClose" type="button" data-i18n="done"></button>
+      </div>
+    </div>
+    <div id="familiesPanel" class="panel">
+      <table>
+        <thead><tr><th data-i18n="family"></th><th data-i18n="player"></th><th data-i18n="soldiers"></th><th data-i18n="cashColumn"></th><th data-i18n="regions"></th><th data-i18n="income"></th></tr></thead>
+        <tbody id="families"></tbody>
+      </table>
+    </div>
+    <div id="continueBar" class="panel" hidden>
+      <ul id="readers" aria-live="polite"></ul>
+      <div id="readSpinner" class="spinner"></div>
+      <button id="continue" type="button" class="primary"></button>
+      <button id="skip" type="button" data-i18n="skip"></button>
+    </div>
+  </div>
+
+  <div class="column side">
+    <div id="actions">
+      <form id="orders">
+        <section class="panel step">
+          <div class="stepHead"><h3 data-i18n="recruitment"></h3><span class="badge" id="cash"></span></div>
+          <div class="row"><label for="recruit" data-i18n="newSoldiers"></label><div id="recruitStepper"></div></div>
+          <div class="row"><div class="hint" id="recruitInfo"></div>
+            <button id="buy" type="button" class="primary"></button></div>
+        </section>
+        <section class="panel step">
+          <div class="stepHead"><h3 data-i18n="deployment"></h3><span class="badge" id="reserve"></span></div>
+          <div id="moves"></div>
+        </section>
+        <p id="unbought" data-i18n="unbought" hidden></p>
+        <button id="submit" class="primary" data-i18n="endTurn"></button>
+      </form>
+      <div id="status" class="panel" aria-live="polite">
+        <div id="spinner" class="spinner"></div>
+        <strong id="statusTitle"></strong>
+        <p id="statusText"></p>
+        <ul id="ready"></ul>
+      </div>
+      <button id="force" type="button"></button>
+    </div>
+    <div id="logPanel" class="panel">
+      <h3 data-i18n="dispatches"></h3>
+      <div id="log" aria-live="polite"></div>
+    </div>
+  </div>
+</main>
+
+<dialog id="zoom" data-i18n-title="zoomClose"><img id="zoomImage" alt=""></dialog>
+
+<script src="config.js"></script>
+<script src="lang/pl.js"></script>
+<script src="lang/en.js"></script>
+<script src="map.js"></script>
+<script src="qr.js"></script>
+<script>
+// Kolory jak farba drukarska na papierze.
+const COLORS = { Bonanno: "#a3362a", Gambino: "#2d5f80", Genovese: "#47713c", Lucchese: "#c7951c", Colombo: "#714276" };
+const NEUTRAL = "#c9bb98";
+const $ = id => document.getElementById(id);
+
+// Język: z adresu (?lang=en), potem wybrany wcześniej na tym urządzeniu,
+// na końcu ten, z którym gospodarz uruchomił grę. Teksty są w lang/.
+function chooseLanguage() {
+  let saved = null;
+  try { saved = localStorage.getItem("lang"); } catch {}
+  const wanted = [new URLSearchParams(location.search).get("lang"), saved, DEFAULT_LANG];
+  return wanted.find(code => Object.keys(LANGUAGES).includes(code)) || "pl";
+}
+const LANG = chooseLanguage();
+const T = LANGUAGES[LANG];
+
+// Po zmianie strona ładuje się od nowa; do trwającej gry wraca sama.
+function switchLanguage(code) {
+  try { localStorage.setItem("lang", code); } catch {}
+  const address = new URL(location.href);
+  address.searchParams.set("lang", code); // działa też przy zablokowanej pamięci
+  location.replace(address);
+}
+
+function translatePage() {
+  document.documentElement.lang = LANG;
+  document.title = T.pageTitle;
+  for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = T[node.dataset.i18n];
+  for (const name of ["title", "alt", "aria-label"]) {
+    for (const node of document.querySelectorAll(`[data-i18n-${name}]`)) {
+      node.setAttribute(name, T[node.getAttribute(`data-i18n-${name}`)]);
+    }
+  }
+  for (const option of document.querySelectorAll("#timeLimit option, #reportLimit option")) {
+    option.textContent = T.durations[option.value];
+  }
+  $("buy").textContent = T.buy;
+  for (const box of document.querySelectorAll(".langSwitch")) {
+    box.append(...Object.keys(LANGUAGES).map(code => {
+      const choice = button(code.toUpperCase(), code, () => code !== LANG && switchLanguage(code));
+      choice.setAttribute("aria-pressed", code === LANG);
+      choice.lang = code;
+      return choice;
+    }));
+  }
+}
+
+function errorText({ code, params }) {
+  const text = T.errors[code];
+  return typeof text === "function" ? text(params, T) : text || code;
+}
+let socket = null;
+let state = null;
+let shownTurn = null;
+let shownLog = null;
+let shownBought = 0;
+let view = "map";
+let reportedTurns = null; // ile tur było przy ostatnim rysowaniu raportu
+let wasReading = false; // czy poprzedni stan to wspólny ekran raportu
+let resultsClosed = false;
+let selected = null; // dzielnica wybrana na mapie
+let deadline = null;
+
+function el(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function dot(family) {
+  const node = el("span");
+  node.className = "dot";
+  node.style.background = COLORS[family] || NEUTRAL;
+  return node;
+}
+
+// Gra w tej karcie (sessionStorage) i gry zapamiętane na urządzeniu (localStorage),
+// żeby po zamknięciu karty dało się wrócić. Pamięć przeglądarki bywa zablokowana.
+const KEEP_MS = 12 * 60 * 60 * 1000;
+
+function readStore(store, key) {
+  try { return JSON.parse(window[store].getItem(key)); } catch { return null; }
+}
+
+function writeStore(store, key, value) {
+  try { window[store].setItem(key, JSON.stringify(value)); } catch {}
+}
+
+const tabSession = () => readStore("sessionStorage", "session");
+const savedRooms = () => readStore("localStorage", "rooms") || {};
+
+function remember(code, token) {
+  writeStore("sessionStorage", "session", { code, token });
+  const rooms = Object.entries({ ...savedRooms(), [code]: { token, at: Date.now() } })
+    .filter(([, room]) => Date.now() - room.at < KEEP_MS);
+  writeStore("localStorage", "rooms", Object.fromEntries(rooms));
+}
+
+function forget(session = tabSession()) {
+  if (!session) return;
+  if (tabSession()?.token === session.token) writeStore("sessionStorage", "session", null);
+  const rooms = savedRooms();
+  if (rooms[session.code]?.token !== session.token) return;
+  delete rooms[session.code];
+  writeStore("localStorage", "rooms", rooms);
+}
+
+// Zapamiętana gra: ta z linku, a bez linku ostatnia.
+function savedRoom(invitedCode) {
+  const [code, room] = Object.entries(savedRooms())
+    .filter(([code, room]) => (!invitedCode || code === invitedCode) && Date.now() - room.at < KEEP_MS)
+    .sort((a, b) => b[1].at - a[1].at)[0] || [];
+  return code ? { code, token: room.token } : null;
+}
+
+function connect(firstMessage) {
+  drop();
+  const link = socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  link.started = Date.now();
+  link.joined = false; // czy serwer już nas wpuścił
+  link.entering = firstMessage.type !== "rejoin"; // chroni przed podwójnym „Dołącz”
+  link.asked = 0; // od kiedy czekamy na odpowiedź serwera
+  link.onopen = () => { link.asked = Date.now(); send(firstMessage); };
+  link.onmessage = event => {
+    const message = JSON.parse(event.data);
+    link.asked = 0;
+    if (message.type === "ping") return send({ type: "pong" });
+    if (message.type === "pong") return;
+    link.entering = false;
+    if (message.type === "joined") {
+      link.joined = true;
+      remember(message.code, message.token);
+      $("error").textContent = "";
+    } else if (message.type === "state") {
+      state = message;
+      // Liczymy od otrzymanych sekund, więc zegar komputera gracza nie ma znaczenia.
+      deadline = message.secondsLeft === null ? null : Date.now() + message.secondsLeft * 1000;
+      $("error").textContent = "";
+      render();
+    } else if (message.type === "kicked") {
+      leave();
+      $("error").textContent = T.kicked;
+    } else if (message.type === "replaced") {
+      drop();
+      showMenu();
+      $("error").textContent = T.replaced;
+    } else if (message.type === "busy") { // zapamiętana gra trwa w innej karcie
+      drop();
+      if (invited) askName("join");
+    } else if (link.joined || firstMessage.type !== "rejoin") {
+      $("error").textContent = errorText(message); // zwykły błąd, gra trwa dalej
+    } else {
+      lostRoom(firstMessage, errorText(message));
+    }
+  };
+  link.onclose = () => {
+    link.entering = false;
+    $("error").textContent = T.connectionLost;
+    setTimeout(resume, 2000);
+  };
+}
+
+// Nie udało się wrócić: tej gry już nie ma (np. po restarcie serwera).
+function lostRoom(attempt, reason) {
+  forget(attempt);
+  if (attempt.returning) { // nowa karta: po cichu zostajemy w menu
+    drop();
+    if (invited) askName("join");
+    return;
+  }
+  // Przeładowujemy stronę, bo otwarta karta może mieć starszą wersję niż nowy serwer.
+  writeStore("sessionStorage", "notice", `${reason} ${T.startOver}`);
+  location.reload();
+}
+
+function send(message) {
+  if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+}
+
+function drop() {
+  if (!socket) return;
+  socket.onclose = socket.onmessage = null;
+  socket.close();
+  socket = null;
+}
+
+function resume() {
+  const session = tabSession();
+  if (session) connect({ type: "rejoin", ...session });
+}
+
+// Telefon po zmianie sieci potrafi nie zauważyć, że połączenie nie żyje, więc pytamy serwer.
+function checkLink() {
+  if (!socket || !tabSession()) return;
+  const now = Date.now();
+  const stuck = socket.readyState === WebSocket.CONNECTING && now - socket.started > 15000;
+  const silent = socket.readyState === WebSocket.OPEN && socket.asked && now - socket.asked > 12000;
+  if ((stuck || silent) && !document.hidden) {
+    $("error").textContent = T.connectionLost;
+    resume();
+  } else if (socket.readyState === WebSocket.OPEN && socket.joined) {
+    send({ type: "ping" });
+    socket.asked ||= now;
+  }
+}
+setInterval(checkLink, 5000);
+
+function leave() {
+  forget();
+  drop();
+  showMenu();
+}
+
+function showMenu() {
+  state = shownTurn = shownLog = reportedTurns = deadline = null;
+  $("inviteInfo").textContent = "";
+  view = "map";
+  wasReading = resultsClosed = false;
+  selected = null;
+  $("menu").hidden = false;
+  document.body.classList.add("onMenu");
+  $("qrDialog").close();
+  for (const id of ["lobby", "play", "results", "turn", "clock", "identity", "mine", "roomInfo", "leave"]) $(id).hidden = true;
+  $("title").hidden = false;
+  document.querySelector("body > header").style.borderBottomColor = "";
+  $("error").textContent = "";
+}
+
+function render() {
+  const game = state.game;
+  $("menu").hidden = true;
+  document.body.classList.remove("onMenu");
+  $("lobby").hidden = !!game;
+  if (game) $("qrDialog").close();
+  const finished = !!game && game.over && !resultsClosed;
+  $("play").hidden = !game || finished;
+  $("results").hidden = !finished;
+  $("turn").hidden = !game;
+  $("roomInfo").hidden = !game; // w zebraniu kod jest już nad nagłówkiem
+  $("leave").hidden = false;
+  $("roomCode").textContent = state.code;
+  $("identity").hidden = !state.you && !state.watching;
+  $("role").textContent = state.you ? T.playingAs : T.youAre;
+  $("you").replaceChildren(...(state.you ? [dot(state.you), state.you] : [T.aWatcher]));
+  renderClock();
+  // W trakcie gry tytuł ustępuje miejsca wskaźnikom gracza.
+  $("title").hidden = !!game;
+  $("mine").hidden = !game || !state.you;
+  const accent = (game && COLORS[state.you]) || "";
+  document.querySelector("body > header").style.borderBottomColor = accent;
+  $("mine").style.setProperty("--family", accent || "#1d1912");
+
+  if (!game) {
+    renderLobby();
+    return;
+  }
+  $("turn").textContent = game.over ? T.gameOver
+    : reading() ? T.reportFrom(game.turn - 1) : T.turnOf(game.turn, game.turnLimit);
+  renderFamilies(game);
+  renderMine(game);
+  renderReportList(game);
+  renderActions(game);
+  renderLog(game);
+  $("tabResults").hidden = !game.over;
+  if (game.over) renderResults(game);
+  renderMap(game);
+  renderContinue(game);
+  showView(view);
+}
+
+// Po turze wszyscy oglądają raport, dopóki żywi gracze nie klikną „Kontynuuj”.
+function reading() {
+  return !!state.game && !state.game.over && state.reading.length > 0;
+}
+
+function renderContinue(game) {
+  const active = reading();
+  $("play").classList.toggle("reading", active);
+  $("continueBar").hidden = !active;
+  if (wasReading && !active) view = "map";
+  if (active) view = "report";
+  wasReading = active;
+  if (!active) return;
+  const mine = state.reading.includes(state.you);
+  const player = !!state.you && game.alive.includes(state.you);
+  $("continue").hidden = !player;
+  $("continue").disabled = !mine;
+  $("continue").textContent = mine ? T.continue : T.waitingOthers;
+  $("readSpinner").hidden = mine;
+  $("skip").hidden = !state.canForce || mine;
+  $("readers").replaceChildren(...Object.keys(state.players).filter(f => game.alive.includes(f)).map(family => {
+    const item = el("li");
+    const done = !state.reading.includes(family);
+    item.className = done ? "done" : "";
+    item.append(dot(family), `${state.players[family]}: ${done ? T.ready : T.readingPaper}`);
+    return item;
+  }));
+}
+
+function showView(name) {
+  view = name;
+  const report = view === "report";
+  $("report").hidden = !report;
+  $("reportTurn").hidden = !report;
+  $("mapPanel").hidden = $("familiesPanel").hidden = report;
+  $("tabMap").classList.toggle("active", !report);
+  $("tabReport").classList.toggle("active", report);
+}
+
+// Po każdej nowej turze automatycznie otwiera jej raport.
+function renderReportList(game) {
+  const count = game.history.length;
+  $("tabReport").disabled = !count;
+  if (reportedTurns === count) return; // nie zmieniamy wybranej tury
+  if (reportedTurns !== null && count > reportedTurns) view = "report";
+  reportedTurns = count;
+  $("reportTurn").replaceChildren(...[...game.history].reverse().map(({ turn }) => {
+    const option = el("option", T.turnName(turn));
+    option.value = turn;
+    return option;
+  }));
+  renderReport();
+}
+
+function renderResults(game) {
+  const rows = Object.keys(COLORS).map(family => {
+    const turns = game.history.filter(entry => entry.families[family]);
+    const total = key => turns.reduce((sum, entry) => sum + entry.families[family][key], 0);
+    const battles = game.history.flatMap(entry => Object.values(entry.regions));
+    return {
+      family,
+      out: turns.find(entry => entry.families[family].eliminated)?.turn,
+      regions: Object.values(game.owners).filter(o => o === family).length,
+      money: game.money[family],
+      soldiers: game.soldiers[family],
+      income: total("income"),
+      recruits: total("recruit"),
+      losses: battles.reduce((sum, region) => sum + (region.losses[family] || 0), 0),
+      wins: battles.filter(region => region.result === "battle"
+        && Object.keys(region.forces).every(other => other === family || region.forces[other] < region.forces[family])
+        && family in region.forces).length,
+    };
+  });
+  // Zwycięzca, potem rodziny w grze, na końcu odpadłe (później odpadła = wyżej).
+  const group = row => row.family === game.winner ? 0 : row.out === undefined ? 1 : 2;
+  rows.sort((a, b) => group(a) - group(b) || (b.out || 0) - (a.out || 0)
+    || b.regions - a.regions || b.money - a.money || b.soldiers - a.soldiers);
+
+  const winner = game.winner;
+  $("winner").textContent = winner ? T.winner(winner, state.players[winner]) : T.draw;
+  $("results").style.borderTopColor = COLORS[winner] || NEUTRAL;
+  let reason = T.reasonAllFell;
+  if (game.alive.length === 1) reason = T.reasonLastStanding;
+  else if (game.alive.length > 1) reason = T.reasonTurnLimit;
+  $("reason").textContent = `${reason} ${T.turnsPlayed(game.history.length)}`;
+
+  $("ranking").replaceChildren(...rows.map((row, index) => {
+    const line = el("tr");
+    line.className = (index === 0 && winner ? "first " : "") + (row.family === state.you ? "me" : "");
+    const name = el("td");
+    name.append(dot(row.family), row.family);
+    // Przy remisie rodziny z identycznym wynikiem dzielą miejsce.
+    const same = other => group(other) === group(row) && other.out === row.out
+      && other.regions === row.regions && other.money === row.money && other.soldiers === row.soldiers;
+    line.append(el("td", rows.findIndex(same) + 1), name, el("td", state.players[row.family] || T.bot),
+      el("td", row.out ? T.outInTurn(row.out) : T.inGame),
+      ...[row.regions, T.money(row.money), row.soldiers, T.money(row.income), row.recruits, row.losses, row.wins]
+        .map(value => el("td", value)));
+    return line;
+  }));
+}
+
+function table(headers, rows) {
+  const node = el("table");
+  const head = el("tr");
+  head.append(...headers.map(text => el("th", text)));
+  node.append(head, ...rows.map(([family, ...values]) => {
+    const row = el("tr");
+    const name = el("td");
+    name.append(dot(family), family);
+    row.className = family === state.you ? "me" : "";
+    row.append(name, ...values.map(value => el("td", value)));
+    return row;
+  }));
+  return node;
+}
+
+// Zdjęcie dzielnicy; kliknięcie powiększa. Bez pliku karta zostaje bez zdjęcia.
+function photo(region) {
+  const frame = button("", T.enlargePhoto(region), () => {
+    $("zoomImage").src = image.src;
+    $("zoomImage").alt = region;
+    $("zoom").showModal();
+  });
+  frame.className = "photo";
+  const image = el("img");
+  image.src = "images/" + encodeURIComponent(region);
+  image.alt = region;
+  image.onerror = () => frame.remove();
+  frame.append(image);
+  return frame;
+}
+
+function card(title, description, color) {
+  const node = el("section");
+  node.className = "card";
+  node.style.borderTopColor = color;
+  node.append(el("strong", title), el("p", description));
+  return node;
+}
+
+
+// Zwycięzcę bierzemy z sił, bo właściciel mógł od razu odpaść z gry.
+function strongest(forces) {
+  return Object.keys(forces).sort((a, b) => forces[b] - forces[a])[0];
+}
+
+function newsKind({ result, before, forces }) {
+  if (result === "battle") return strongest(forces) === before ? "defense" : before ? "takeover" : "conquest";
+  if (result === "capture") return before ? "sneak" : "occupy";
+  if (result === "tie" || result === "hold") return result;
+  return before ? "calm" : "empty";
+}
+
+// Ile razy taki rodzaj zdarzenia był już w gazecie. Dzięki temu nagłówek wraca
+// dopiero po wyczerpaniu wszystkich, a kod pokoju zmienia, od którego zaczynamy.
+function headlineNumber(history, turn, region, code) {
+  const kind = newsKind(history.find(entry => entry.turn === turn).regions[region]);
+  let number = [...code].reduce((sum, sign) => sum + sign.charCodeAt(0), 0);
+  for (const entry of history) {
+    for (const [name, data] of Object.entries(entry.regions)) {
+      if (entry.turn === turn && name === region) return number;
+      if (newsKind(data) === kind) number++;
+    }
+  }
+}
+
+function news(region, data, pickNumber) {
+  const { result, before, forces, losses, freed } = data;
+  const variants = T.press[newsKind(data)];
+  const where = T.where[region];
+  const name = T.regionInText[region] || region;
+  const capital = text => text[0].toUpperCase() + text.slice(1);
+  const words = { r: name, R: capital(name), g: where, G: capital(where), w: strongest(forces), o: before };
+  let [title, story] = variants[pickNumber % variants.length]
+    .map(line => line.replace(/\{(\w)\}/g, (_, key) => words[key]));
+  if (freed) {
+    if (result === "quiet") [title, story] = [T.fallTitle(before), T.fallText(where)];
+    story += T.familyGone(before);
+  } else if (result === "tie") {
+    story += before ? T.stillRules(before) : T.stillNobody;
+  }
+  const dead = Object.values(losses).reduce((sum, n) => sum + n, 0);
+  if (dead) story += T.casualties(dead);
+  return [title, story];
+}
+
+function renderReport() {
+  const entry = state.game.history.find(e => e.turn === Number($("reportTurn").value));
+  if (!entry) {
+    $("report").replaceChildren();
+    return;
+  }
+  const cards = Object.entries(entry.regions).map(([region, data]) => {
+    const [title, story] = news(region, data, headlineNumber(state.game.history, entry.turn, region, state.code));
+    const node = card(region, title, COLORS[data.after] || NEUTRAL);
+    const lead = el("p", story);
+    lead.className = "lead-text";
+    node.append(lead);
+    node.prepend(photo(region));
+    const rows = Object.entries(data.forces).sort((a, b) => b[1] - a[1])
+      .map(([family, sent]) => [family, sent, data.losses[family], sent - data.losses[family]]);
+    if (rows.length) node.append(table(T.reportColumns, rows));
+    return node;
+  });
+  const fallen = Object.keys(entry.families).filter(family => entry.families[family].eliminated);
+  const summary = card(T.summaryTitle, fallen.length === 0 ? T.summaryNone
+    : fallen.length === 1 ? T.summaryOne(fallen[0]) : T.summaryMany(fallen), "#1d1912");
+  summary.append(table(T.summaryColumns,
+    Object.entries(entry.families).map(([family, f]) => [
+      family, "+" + f.recruit, T.money(f.income), f.penalty ? "-" + f.penalty : "0",
+      f.eliminated ? T.fallen : `${f.before} → ${f.after}`,
+    ])));
+  $("report").replaceChildren(...cards, summary);
+}
+
+// Zdjęcie lidera: resources/portraits/<rodzina>.jpg.
+const familyCards = {};
+
+// Karty powstają raz, żeby zdjęcia nie migały przy każdej zmianie w pokoju.
+function familyCard(family) {
+  const info = T.dossiers[family];
+  const card = button("", T.familyTitle(family), () => send({ type: "choose", family }));
+  card.style.setProperty("--family", COLORS[family]);
+  const portrait = el("span", family[0]);
+  portrait.className = "portrait";
+  const image = el("img");
+  image.src = "images/" + family;
+  image.alt = info.leader;
+  image.onerror = () => image.remove(); // bez zdjęcia zostaje inicjał
+  portrait.append(image);
+  const body = el("span");
+  body.className = "dossier";
+  const leader = el("i", info.leader);
+  const text = el("span", info.text);
+  const status = el("small");
+  body.append(el("b", family), leader, text, status);
+  card.append(portrait, body);
+  return { card, status };
+}
+
+function renderLobby() {
+  if (!$("choices").children.length) {
+    for (const family of Object.keys(COLORS)) {
+      familyCards[family] = familyCard(family);
+      $("choices").append(familyCards[family].card);
+    }
+  }
+  for (const [family, { card, status }] of Object.entries(familyCards)) {
+    const taken = state.players[family];
+    const mine = state.you === family;
+    card.className = "family" + (mine ? " chosen" : taken ? " taken" : "");
+    card.disabled = !!taken;
+    status.textContent = mine ? T.yourFamily : taken ? T.takenBy(taken) : T.freeFamily;
+  }
+  $("watch").hidden = !state.isHost;
+  $("watch").disabled = state.watching;
+  $("playerList").replaceChildren(...state.members.map(member => {
+    const item = el("li");
+    const choice = member.family || (member.watching ? T.watcher : T.choosing);
+    const note = (member.isHost ? T.hostNote : "") + (member.away ? T.awayNote : "");
+    item.append(dot(member.family), el("span", member.name + note), el("span", choice));
+    if (state.isHost && !member.isHost) {
+      const kick = button(T.kick, T.kickTitle(member.name), () => {
+        if (confirm(T.kickQuestion(member.name))) send({ type: "kick", id: member.id });
+      });
+      kick.className = "kick";
+      item.append(kick);
+    }
+    return item;
+  }));
+  $("settings").hidden = !state.isHost;
+  $("waitHost").hidden = state.isHost;
+  const rules = state.settings;
+  const incomes = Object.entries(rules.income).map(([r, n]) => `${r} ${T.money(n)}`).join(", ");
+  $("rules").textContent = T.rules(incomes, rules);
+  renderInvite();
+}
+
+// Adres, pod którym grę widzą inni (tunel albo sieć lokalna), jeśli serwer go zna.
+let shareAddress = null;
+let shownInvite = null;
+fetch("address").then(response => response.json()).then(data => {
+  shareAddress = data.address;
+  if (state && !state.game) renderInvite();
+}).catch(() => {});
+
+// null, gdy grę otwarto pod localhost i nie ma adresu, który zadziała na telefonie.
+function inviteLink() {
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  if (local && !shareAddress) return null;
+  const base = local ? shareAddress + "/" : location.origin + location.pathname;
+  return `${base}?code=${state.code}`;
+}
+
+function renderInvite() {
+  $("lobbyCode").textContent = $("inviteCode").textContent = $("qrCode").textContent = state.code;
+  const link = inviteLink();
+  $("qrWarning").hidden = !!link;
+  $("qrSmall").hidden = $("showQr").hidden = $("invite").hidden = !link;
+  $("share").hidden = !link || !navigator.share;
+  if (!link) {
+    $("qrWarning").textContent = T.localOnly;
+    return;
+  }
+  if (shownInvite === link) return;
+  shownInvite = link;
+  const code = qrcode(0, "M");
+  code.addData(link);
+  code.make();
+  // Biblioteka rysuje same kwadraty; adres nie trafia do znaczników.
+  $("qrSmall").innerHTML = $("qrBig").innerHTML = code.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+  $("qrLink").textContent = link;
+}
+
+function renderClock() {
+  const running = state && state.game && deadline !== null;
+  $("clock").hidden = !running;
+  if (!running) return;
+  const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  $("clock").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  $("clock").classList.toggle("urgent", left <= 10);
+}
+setInterval(renderClock, 250);
+
+// Czy gracz właśnie układa rozkazy.
+function ordering() {
+  return !!state?.game && !$("orders").hidden;
+}
+
+function renderMap(game) {
+  const svg = $("map");
+  const make = (tag, attributes, text) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const active = ordering();
+  if (!active) selected = null;
+  // Przed końcem tury pokazujemy plan, po nim wysłany rozkaz.
+  const planned = active ? readMoves() : (!game.over && state.yourOrder?.moves) || {};
+  const focused = document.activeElement?.dataset?.map;
+  svg.setAttribute("viewBox", NYC_MAP.viewBox);
+  svg.replaceChildren();
+  const clickable = (node, region) => {
+    if (!active) return node;
+    node.classList.add("clickable");
+    node.onclick = () => pick(region);
+    return node;
+  };
+  for (const [region, shape] of Object.entries(NYC_MAP.regions)) {
+    const owner = game.owners[region];
+    const classes = ["region", owner && owner === state.you ? "mine" : "", region === selected ? "selected" : ""];
+    const path = clickable(make("path", { d: shape.d, fill: COLORS[owner] || NEUTRAL, class: classes.join(" ") }), region);
+    path.dataset.map = region;
+    if (active) {
+      path.setAttribute("tabindex", 0);
+      path.setAttribute("role", "button");
+      path.setAttribute("aria-label", region);
+      path.onkeydown = event => {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pick(region); }
+      };
+    }
+    svg.append(path);
+  }
+  // Podpisy rysowane po wszystkich dzielnicach, żeby nic ich nie zasłaniało.
+  for (const [region, { label: [x, y], anchor }] of Object.entries(NYC_MAP.regions)) {
+    const owner = game.owners[region];
+    const count = planned[region] > 0 ? planned[region] : 0;
+    if (anchor) svg.append(make("line", { x1: x + 70, y1: y, x2: anchor[0], y2: anchor[1] }));
+    const tag = make("g", {});
+    tag.append(
+      make("rect", { x: x - 70, y: y - 29, width: 140, height: count ? 77 : 55, rx: 8, class: "tag",
+                     stroke: region === selected ? "#8e2b1e" : COLORS[owner] || NEUTRAL }),
+      make("text", { x, y: y - 7, class: "title" }, region),
+      make("text", { x, y: y + 16 }, `${T.money(game.regions[region])} · ${owner || T.unowned}`),
+    );
+    tag.lastChild.style.fontSize = "15px";
+    if (count) tag.append(make("text", { x, y: y + 40, class: "planned" }, T.sending(count)));
+    if (matchMedia("(max-width: 600px)").matches) {
+      tag.setAttribute("transform", `translate(${x} ${y}) scale(1.3) translate(${-x} ${-y})`);
+    }
+    svg.append(clickable(tag, region));
+  }
+  if (focused) svg.querySelector(`[data-map="${focused}"]`)?.focus();
+  $("mapHint").hidden = !active || !!selected;
+  renderPicker(game);
+}
+
+function pick(region) {
+  selected = region;
+  renderMap(state.game);
+}
+
+// Okienko wybranej dzielnicy zmienia to samo pole, co formularz rozkazów.
+function renderPicker(game) {
+  $("picker").hidden = !selected;
+  if (!selected) return;
+  const field = () => $("move-" + selected);
+  if ($("pickerStepper").dataset.region !== selected) {
+    $("pickerStepper").dataset.region = selected;
+    const control = stepper("pickerCount", freeSoldiers, value => { field().value = value; updateForm(); });
+    control.querySelector("input").oninput = event => { field().value = event.target.value; updateForm(); };
+    $("pickerStepper").replaceChildren(control);
+  }
+  if (document.activeElement !== $("pickerCount")) $("pickerCount").value = field().value;
+  $("pickerStepper").firstChild.refresh();
+  $("pickerName").textContent = selected;
+  $("pickerInfo").textContent = T.pickerInfo(game.regions[selected], game.owners[selected], freeSoldiers());
+}
+
+function renderFamilies(game) {
+  $("families").replaceChildren(...Object.keys(COLORS).map(family => {
+    const row = el("tr");
+    const name = el("td");
+    name.append(dot(family), family);
+    const owned = Object.keys(game.owners).filter(region => game.owners[region] === family);
+    const income = owned.reduce((sum, region) => sum + game.regions[region], 0);
+    const alive = game.alive.includes(family);
+    row.className = (family === state.you ? "me " : "") + (alive ? "" : "out");
+    row.append(name, el("td", state.players[family] || T.bot), el("td", alive ? game.soldiers[family] : T.fallen),
+               el("td", T.money(game.money[family])), el("td", owned.length), el("td", T.money(income)));
+    return row;
+  }));
+}
+
+function renderMine(game) {
+  if (!state.you) return;
+  $("myRegions").textContent = Object.values(game.owners).filter(o => o === state.you).length;
+  // Wyeliminowanej rodziny nie ma w raportach kolejnych tur.
+  const last = game.history.at(-1)?.families[state.you];
+  const change = last ? last.after - last.before : 0;
+  $("mySoldiers").textContent = game.soldiers[state.you];
+  $("myChange").textContent = change ? `(${change > 0 ? "+" : ""}${change})` : "";
+  $("myMoney").textContent = T.money(game.money[state.you]);
+  $("myIncome").textContent = last ? `+${T.money(last.income)}` : "–";
+}
+
+function renderActions(game) {
+  const alive = game.alive.includes(state.you);
+  const canAct = !game.over && alive && !state.yourOrder;
+  $("orders").hidden = !canAct || reading();
+  if (!game.over && alive) {
+    if (shownTurn !== game.turn) buildForm(game);
+    else {
+      // Po zakupie zerujemy tylko rekrutację, rozmieszczenie zostaje.
+      if (shownBought !== state.bought) $("recruit").value = 0;
+      shownBought = state.bought;
+      updateForm();
+    }
+  }
+
+  $("status").hidden = canAct;
+  const waiting = !game.over && state.waitingFor.length > 0;
+  $("spinner").hidden = !waiting;
+  let title = T.botsPlaying;
+  let text = "";
+  if (game.over) {
+    title = T.gameOver;
+    text = game.winner ? T.winnerShort(game.winner) : T.draw;
+  } else if (waiting) {
+    title = T.waitingOthers;
+  }
+  if (!game.over && state.you && !alive) text = T.familyOut;
+  else if (!game.over && state.yourOrder) text = T.turnDone;
+  if (!game.over && state.you && !alive) title = T.onlyWatching;
+  $("statusTitle").textContent = title;
+  $("statusText").textContent = text;
+  const humans = game.over ? [] : Object.keys(state.players).filter(f => game.alive.includes(f));
+  $("ready").replaceChildren(...humans.map(family => {
+    const item = el("li");
+    const name = el("span");
+    name.append(dot(family), `${state.players[family]} (${family})`);
+    const done = !state.waitingFor.includes(family);
+    const mark = el("span", done ? T.ready : T.choosing);
+    mark.className = done ? "done" : "";
+    item.append(name, mark);
+    return item;
+  }));
+
+  // Gospodarz może pominąć spóźnionych dopiero, gdy sam nie ma już nic do zrobienia.
+  $("force").hidden = !state.canForce || game.over || canAct;
+  $("force").textContent = waiting ? T.forceWaiting : T.nextTurn;
+}
+
+// Przed każdą nazwą rodziny wstawia kropkę w jej kolorze.
+function logLine(line) {
+  const node = el("div");
+  const names = new RegExp(`(${Object.keys(COLORS).join("|")})`);
+  for (const part of line.split(names)) {
+    if (COLORS[part]) node.append(dot(part));
+    node.append(part);
+  }
+  if (state.you && line.includes(state.you)) node.className = "mine";
+  return node;
+}
+
+function renderLog(game) {
+  if (shownLog === game.history.length) return; // nie psujemy przewijania
+  shownLog = game.history.length;
+  const entries = [...game.history].reverse().flatMap(({ turn, lines }) =>
+    [el("h4", T.turnName(turn)),
+      ...(lines.length ? lines.map(line => logLine(T.log[line.key](line))) : [el("div", T.quietCity)])]);
+  $("log").replaceChildren(...(entries.length ? entries : [el("div", T.started)]));
+  $("log").scrollTop = 0;
+}
+
+function button(text, title, onclick) {
+  const node = el("button", text);
+  node.type = "button";
+  node.title = title;
+  node.onclick = onclick;
+  return node;
+}
+
+// Pole liczbowe z przyciskami -, + i Max; limit() mówi, ile jeszcze można dodać.
+function stepper(id, limit, change) {
+  const node = el("div");
+  node.className = "stepper";
+  const input = el("input");
+  input.id = id;
+  input.type = "number";
+  input.min = 0;
+  input.value = 0;
+  const set = value => {
+    input.value = Math.max(0, value);
+    if (change) change(input.value);
+    else updateForm();
+  };
+  const minus = button("−", T.less, () => set(Number(input.value) - 1));
+  const plus = button("+", T.more, () => set(Number(input.value) + 1));
+  const max = button("Max", T.maxTitle, () => set(Number(input.value) + limit()));
+  max.className = "max";
+  node.refresh = () => {
+    minus.disabled = Number(input.value) <= 0;
+    plus.disabled = max.disabled = limit() <= 0;
+  };
+  node.append(minus, input, plus, max);
+  return node;
+}
+
+function maxRecruits() {
+  return Math.floor(state.game.money[state.you] / state.game.soldierCost);
+}
+
+// Zatwierdzony zakup jest już wliczony w żołnierzy i kasę.
+function freeSoldiers() {
+  const sent = Object.values(readMoves()).reduce((a, b) => a + b, 0);
+  return state.game.soldiers[state.you] - sent;
+}
+
+function buildForm(game) {
+  shownTurn = game.turn;
+  shownBought = state.bought;
+  selected = null;
+  delete $("pickerStepper").dataset.region;
+  $("moves").replaceChildren();
+  $("recruitStepper").replaceChildren(stepper("recruit", () => maxRecruits() - Number($("recruit").value)));
+  $("moves").replaceChildren(...Object.entries(game.regions).map(([region, income]) => {
+    const row = el("div");
+    row.className = "row";
+    const label = el("label");
+    label.htmlFor = "move-" + region;
+    label.append(dot(game.owners[region]), region + " ", el("small", T.money(income)));
+    const control = stepper("move-" + region, freeSoldiers);
+    control.querySelector("input").dataset.region = region;
+    row.append(label, control);
+    return row;
+  }));
+  updateForm();
+}
+
+function readMoves() {
+  const moves = {};
+  for (const input of $("moves").querySelectorAll("input")) moves[input.dataset.region] = Number(input.value);
+  return moves;
+}
+
+function updateForm() {
+  const game = state.game;
+  const moves = readMoves();
+  const recruit = Number($("recruit").value);
+  const money = game.money[state.you];
+  const cost = recruit * game.soldierCost;
+  const free = freeSoldiers();
+  $("cash").textContent = T.cash(money);
+  const goodRecruit = Number.isInteger(recruit) && recruit > 0 && cost <= money;
+  let info = T.perSoldier(game.soldierCost);
+  if (goodRecruit) info += T.leftAfter(money - cost);
+  else if (!maxRecruits()) info += T.cantAfford;
+  if (state.bought) info += T.boughtThisTurn(state.bought);
+  $("recruitInfo").textContent = info;
+  $("buy").textContent = goodRecruit ? T.buyFor(cost) : T.buy;
+  $("buy").disabled = !goodRecruit;
+  $("unbought").hidden = recruit === 0;
+  $("reserve").textContent = T.freeSoldiers(free, game.soldiers[state.you]);
+  const invalid = free < 0 || recruit !== 0 || Object.values(moves).some(n => !Number.isInteger(n) || n < 0);
+  $("reserve").classList.toggle("bad", free < 0);
+  $("submit").disabled = invalid;
+  for (const control of $("orders").querySelectorAll(".stepper")) control.refresh();
+  if (ordering()) renderMap(game);
+}
+
+let defaults = null;
+
+function settingInput(key, text, value) {
+  const label = el("label", text);
+  const input = el("input");
+  input.type = "number";
+  input.min = 0;
+  input.value = value;
+  input.dataset.key = key;
+  label.append(input);
+  return label;
+}
+
+function buildSettings() {
+  $("settingsForm").replaceChildren(
+    el("h3", T.incomeHeading),
+    ...Object.entries(defaults.income).map(([region, value]) => settingInput("income." + region, region, value)),
+    el("h3", T.rulesHeading),
+    ...Object.entries(T.settingNames).map(([key, text]) => settingInput(key, text, defaults[key])),
+  );
+}
+
+// Puste pole wysyłamy jako null, żeby serwer zgłosił błąd zamiast przyjąć 0.
+function readSettings() {
+  const settings = { income: {} };
+  for (const input of $("settingsForm").querySelectorAll("input")) {
+    const value = input.value === "" ? null : Number(input.value);
+    const [key, region] = input.dataset.key.split(".");
+    if (region) settings.income[region] = value;
+    else settings[key] = value;
+  }
+  return settings;
+}
+
+fetch("settings").then(response => response.json()).then(data => { defaults = data; buildSettings(); });
+
+// Bez imienia nie wchodzimy do pokoju, tylko o nie pytamy.
+let pendingType = null;
+
+function askName(type) {
+  pendingType = type;
+  $("nameAsk").value = $("name").value.trim();
+  $("nameOk").textContent = type === "create" ? T.createRoom : T.joinGame;
+  $("nameDialog").showModal();
+}
+
+$("nameForm").onsubmit = event => {
+  event.preventDefault();
+  $("name").value = $("nameAsk").value.trim();
+  $("name").onchange(); // zapamiętuje imię na tym urządzeniu
+  $("nameDialog").close();
+  enterRoom(pendingType);
+};
+$("nameCancel").onclick = () => $("nameDialog").close();
+
+function enterRoom(type) {
+  if (socket?.entering) return; // już wchodzimy
+  if (!$("name").value.trim()) return askName(type);
+  const message = { type, name: $("name").value, code: $("code").value };
+  if (type === "create" && defaults) message.settings = readSettings();
+  connect(message);
+}
+
+$("create").onclick = () => enterRoom("create");
+$("leave").onclick = () => {
+  const playing = state?.game && !state.game.over && state.game.alive.includes(state.you);
+  if (playing && !confirm(T.leaveQuestion)) return;
+  send({ type: "leave" });
+  leave();
+};
+$("start").onclick = () => send({
+  type: "start", timeLimit: Number($("timeLimit").value), reportLimit: Number($("reportLimit").value),
+});
+$("force").onclick = () => send({ type: "force", turn: state.game.turn });
+$("defaults").onclick = buildSettings;
+$("pickerClose").onclick = () => pick(null);
+$("tabMap").onclick = () => showView("map");
+$("continue").onclick = () => send({ type: "continue", turn: state.game.turn });
+$("skip").onclick = () => send({ type: "force", turn: state.game.turn, reading: true });
+$("tabResults").onclick = () => { resultsClosed = false; render(); };
+$("review").onclick = () => { resultsClosed = true; render(); };
+$("toMenu").onclick = () => leave();
+$("tabReport").onclick = () => showView("report");
+$("reportTurn").onchange = renderReport;
+$("orders").oninput = updateForm;
+$("buy").onclick = () => {
+  $("buy").disabled = true; // chroni przed podwójnym kliknięciem
+  send({ type: "buy", turn: state.game.turn, count: Number($("recruit").value) });
+};
+$("orders").onsubmit = event => {
+  event.preventDefault();
+  send({ type: "orders", turn: state.game.turn, moves: readMoves() });
+};
+
+async function copyInvite() {
+  const link = inviteLink();
+  let info = T.copied;
+  try {
+    await navigator.clipboard.writeText(link);
+  } catch {
+    info = T.copyByHand; // np. zwykłe http w sieci lokalnej
+  }
+  $("inviteInfo").textContent = info + link;
+}
+$("invite").onclick = copyInvite;
+$("share").onclick = () => navigator.share({ title: T.gameName, text: T.shareText(state.code), url: inviteLink() })
+  .catch(() => {}); // zamknięcie okna udostępniania to nie błąd
+$("showQr").onclick = $("qrSmall").onclick = () => $("qrDialog").showModal();
+$("qrClose").onclick = $("qrBig").onclick = () => $("qrDialog").close();
+$("watch").onclick = () => send({ type: "choose", family: "widz" });
+$("joinAd").onsubmit = event => { event.preventDefault(); enterRoom("join"); };
+$("showAll").onclick = () => $("menu").classList.remove("invited");
+// Telefon po wygaszeniu ekranu zrywa połączenie; sprawdzamy od razu po odblokowaniu.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !socket) return;
+  if (socket.readyState > WebSocket.OPEN) return resume();
+  socket.asked = 0;
+  checkLink();
+});
+// Imię zostaje na tym urządzeniu; pamięć przeglądarki bywa zablokowana.
+try { $("name").value = localStorage.getItem("name") || ""; } catch {}
+$("name").onchange = () => { try { localStorage.setItem("name", $("name").value); } catch {} };
+$("zoom").onclick = () => $("zoom").close();
+
+translatePage();
+
+// Link z zaproszeniem wpisuje kod pokoju i ma pierwszeństwo przed inną zapisaną grą.
+const invited = (new URLSearchParams(location.search).get("code") || "").toUpperCase();
+if (invited) {
+  $("code").value = invited;
+  $("menu").classList.add("invited");
+  if (tabSession() && tabSession().code !== invited) writeStore("sessionStorage", "session", null);
+}
+
+$("error").textContent = readStore("sessionStorage", "notice") || "";
+writeStore("sessionStorage", "notice", null);
+if (tabSession()) {
+  resume();
+} else {
+  // Po zamknięciu karty wracamy do zapamiętanej gry. Nowego gościa z kodu QR pytamy o imię.
+  const room = savedRoom(invited);
+  if (room) connect({ type: "rejoin", ...room, returning: true });
+  else if (invited) askName("join");
+}
+</script>
+</body>
+</html>
