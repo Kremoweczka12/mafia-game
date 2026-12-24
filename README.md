@@ -1,152 +1,163 @@
-# Gra mafijna
+# Mafia Game
 
-Zasady: [po polsku](RULES.pl.md), [in English](RULES.md)
+**English** · [Polski](README.pl.md)
 
-Gra działa po polsku i po angielsku, patrz [Język](#język).
+Rules: [in English](RULES.md), [po polsku](RULES.pl.md)
 
-## Gotowy program na Windows
+A turn-based game of mafia families fighting over New York in the 1930s,
+played in the browser (desktop and phone) in the style of a period newspaper.
+Python (FastAPI + WebSocket) on the server, one HTML page on the client.
 
-`MafiaGame.exe` to cała gra w jednym pliku. **Nie jest jeszcze zbudowany**;
-instrukcja budowania jest niżej, a gotowy plik pojawi się w `dist/`. Graczowi nic
-nie trzeba instalować: skopiuj plik, kliknij dwukrotnie i wybierz „Włącz grę”. Przy pierwszym
-uruchomieniu Windows może ostrzec o nieznanym wydawcy: „Więcej informacji” →
-„Uruchom mimo to”. Wyłączanie: „Wyłącz grę” albo zamknięcie okienka.
+The game runs in Polish and English, see [Language](#language).
 
-Po zmianach w grze plik trzeba zbudować na nowo (na Windows, w tym folderze):
+## Ready-made Windows program
+
+`MafiaGame.exe` is the whole game in one file. **It is not built yet**; build
+instructions are below, and the finished file appears in `dist/`. Players need
+to install nothing: copy the file, double-click it and choose "Start game".
+On first launch Windows may warn about an unknown publisher: "More info" →
+"Run anyway". To stop: "Stop game" or close the window.
+
+After changing the game, rebuild the file (on Windows, in this folder):
 
 ```
 python -m pip install -r requirements.txt pyinstaller
 python build_exe.py
 ```
 
-## Dla graczy ze źródeł (bez terminala)
+## For players running from source (no terminal)
 
-Dołączający niczego nie instalują: otwierają adres od gospodarza w przeglądarce.
+People who join install nothing: they open the host's address in a browser.
 
-**Gospodarz na Windows:**
+**Host on Windows:**
 
-1. Raz zainstaluj [Pythona](https://www.python.org/downloads/) i na pierwszym
-   ekranie zaznacz „Add python.exe to PATH”.
-2. Kliknij dwukrotnie **MafiaGame.bat**. Otworzy się okienko.
-3. Kliknij „Utwórz skrót na pulpicie”. Od teraz wystarczy ikona na pulpicie.
-4. Wybierz, kto ma grać, i kliknij **Włącz grę**.
+1. Install [Python](https://www.python.org/downloads/) once and tick
+   "Add python.exe to PATH" on the first screen.
+2. Double-click **MafiaGame.bat**. A small window opens.
+3. Click "Create desktop shortcut". From now on the desktop icon is enough.
+4. Choose who may play and click **Start game**.
 
-**Wyłączanie:** przycisk **Wyłącz grę** albo zamknięcie okienka. Samo zamknięcie
-karty w przeglądarce nie wyłącza gry.
+**Stopping:** the **Stop game** button or closing the window. Closing the
+browser tab alone does not stop the game.
 
-**macOS:** kliknij `MafiaGame.command` (Python z python.org).
-**Linux:** uruchom raz `python3 gui.py`, potem użyj skrótu. Może być potrzebne
+**macOS:** click `MafiaGame.command` (Python from python.org).
+**Linux:** run `python3 gui.py` once, then use the shortcut. You may need
 `sudo apt install python3-tk python3-venv`.
 
-Po przeniesieniu folderu gry utwórz skrót ponownie.
+If you move the game folder, create the shortcut again.
 
-## Uruchomienie z terminala
+## Running from a terminal
 
-Potrzebny jest [Python](https://www.python.org/downloads/) 3.9 lub nowszy
-(na Windows zaznacz przy instalacji „Add python.exe to PATH”) oraz internet
-przy pierwszym uruchomieniu. Skopiuj cały folder gry (bez `.venv` i `.tools`).
+You need [Python](https://www.python.org/downloads/) 3.9 or newer (on Windows
+tick "Add python.exe to PATH" during installation) and internet access on the
+first run. Copy the whole game folder (without `.venv` and `.tools`).
 
-| System | Polecenie |
+| System | Command |
 |---|---|
 | Windows | `start.bat` |
 | Linux, macOS | `./start.sh` |
 
-Skrypt sam instaluje biblioteki i uruchamia serwer pod http://localhost:8080.
+The script installs the libraries itself and starts the server at
+http://localhost:8080.
 
-| Opcja | Kto może grać |
+| Option | Who can play |
 |---|---|
-| (brak) | tylko ten komputer |
-| `--lan` | urządzenia w tej samej sieci (adres wypisze skrypt) |
-| `--public` | każdy, kto dostanie adres (ngrok, a gdy się nie uda, Cloudflare) |
-| `--public cloudflare` | to samo, ale tylko wybrany tunel (`cloudflare` albo `ngrok`) |
-| `--port 9000` | inny port, gdy 8080 jest zajęty |
-| `--lang en` | gra i komunikaty po angielsku (domyślnie `pl`) |
+| (none) | this computer only |
+| `--lan` | devices on the same network (the script prints the address) |
+| `--public` | anyone with the address (ngrok, falling back to Cloudflare) |
+| `--public cloudflare` | same, but only the chosen tunnel (`cloudflare` or `ngrok`) |
+| `--port 9000` | another port, when 8080 is taken |
+| `--lang en` | game and messages in English (default `pl`) |
 
-Przykład: `./start.sh --public` albo `start.bat --public --lang en`.
+Examples: `./start.sh --public --lang en` or `start.bat --public --lang en`.
 
-Telefony i tablety nie uruchamiają serwera, tylko dołączają przez przeglądarkę.
+Phones and tablets do not run the server, they join through the browser.
 
-## Język
+## Language
 
-Gra jest po polsku albo po angielsku. Gospodarz wybiera język przy uruchomieniu:
-`--lang en` albo `--lang pl` (domyślnie), a w okienku przełącznikiem
-„Polski / English”. Każdy gracz może u siebie zmienić go przyciskami **PL / EN**
-(strona tytułowa, zebranie rodzin, okno z pytaniem o imię) albo dopisując
-`?lang=en` do adresu. Wybór zostaje na jego urządzeniu i ma pierwszeństwo przed
-ustawieniem gospodarza.
+The game is in Polish or English. The host picks the language at launch:
+`--lang en` or `--lang pl` (default), and in the small window with the
+"Polski / English" switch. Each player can change it on their own device with
+the **PL / EN** buttons (title page, family gathering, the name dialog) or by
+appending `?lang=en` to the address. The choice is kept on that device and
+takes precedence over the host's setting.
 
-Teksty gry są w `static/lang/pl.js` i `en.js`, a komunikaty konsoli i okienka
-w `messages.py`.
+Game texts are in `static/lang/pl.js` and `en.js`; console and window messages
+are in `messages.py`.
 
-## Jak grać
+## How to play
 
-1. Gospodarz tworzy pokój (przy `--public` otwiera adres publiczny).
-2. Pokazuje kod QR (przycisk „Pokaż kod QR”) albo klika „Kopiuj zaproszenie” i
-   wysyła link. Po zeskanowaniu kodu wystarczy wpisać imię i „Dołącz”. Kod QR
-   nie pojawi się, gdy grę otwarto pod `localhost` bez `--lan` i `--public`.
-3. Każdy wybiera rodzinę. Gospodarz ustawia czasy i rozpoczyna grę.
-   Wolne rodziny przejmują boty.
+1. The host creates a room (with `--public`, they open the public address).
+2. They show the QR code ("Show QR code" button) or click "Copy invitation"
+   and send the link. After scanning the code, a player only enters a name and
+   clicks "Join". The QR code does not appear when the game is opened at
+   `localhost` without `--lan` or `--public`.
+3. Everyone picks a family. The host sets the timers and starts the game.
+   Free families are taken over by bots.
 
-Gospodarz może wybrać „Tylko oglądam”: nie zajmuje rodziny. Jeśli grają same
-boty, kolejne tury uruchamia przyciskiem „Następna tura” albo limit czasu.
+The host can choose "Just watching": they do not take a family. If only bots
+are playing, the host starts the next turns with the "Next turn" button, or a
+time limit does it.
 
-## Uwagi o grze przez internet
+## Notes on playing over the internet
 
-- `--public` najpierw próbuje ngrok. Jeśli go nie ma albo nie odpowiada,
-  przechodzi na Cloudflare; gdy nowy adres Cloudflare nie zaczyna działać
-  w nieco ponad minutę, skrypt kończy z komunikatem.
-- **ngrok** (zalecany): stały adres przy każdym uruchomieniu. Wymaga darmowego
-  konta, instalacji programu i jednorazowego `ngrok config add-authtoken ...`.
-  Pod WSL wystarczy ngrok zainstalowany w Windows. Darmowy plan ma limit
-  [1 GB danych i 20 000 żądań na miesiąc](https://ngrok.com/docs/pricing-limits/free-plan-limits)
-  (pierwsze wejście gracza to ok. 3 MB), a graczom pokazuje raz stronę z
-  przyciskiem „Visit Site” i adresem IP komputera gospodarza. Po wyczerpaniu
-  limitu użyj `--public cloudflare`.
-- **Cloudflare** (zapas): bez konta i bez limitów, ale adres jest za każdym razem
-  inny i bywa, że w ogóle nie zaczyna działać. Przy pierwszym użyciu skrypt
-  pobiera `cloudflared` do folderu `.tools/`.
-- Każdy, kto zna adres, może tworzyć pokoje. Po grze zamknij skrypt (Ctrl+C).
-- Komputer gospodarza musi być włączony. Restart serwera kasuje trwające gry.
-- Pod WSL opcja `--lan` wymaga dodatkowego przekierowania portu w Windows;
-  prościej użyć `--public`.
+- `--public` tries ngrok first. If it is missing or does not respond, it falls
+  back to Cloudflare; if a new Cloudflare address does not start working in a
+  little over a minute, the script exits with a message.
+- **ngrok** (recommended): the same address on every launch. Needs a free
+  account, the program installed and a one-time
+  `ngrok config add-authtoken ...`. Under WSL, ngrok installed on Windows is
+  enough. The free plan is limited to
+  [1 GB of data and 20,000 requests per month](https://ngrok.com/docs/pricing-limits/free-plan-limits)
+  (a player's first visit is about 3 MB), and shows players a "Visit Site"
+  page once, with the host computer's IP address. When the limit runs out, use
+  `--public cloudflare`.
+- **Cloudflare** (fallback): no account and no limits, but the address is
+  different every time and sometimes does not start working at all. On first
+  use the script downloads `cloudflared` into `.tools/`.
+- Anyone who knows the address can create rooms. Close the script (Ctrl+C)
+  after the game.
+- The host computer must stay on. Restarting the server deletes games in
+  progress.
+- Under WSL, `--lan` needs an extra port forward in Windows; `--public` is
+  simpler.
 
-## Podmiana zdjęć
+## Replacing the photos
 
-Wystarczy wrzucić plik `.jpg`, `.png` lub `.webp` do `resources/` (portrety do
-`resources/portraits/`) i odświeżyć
-stronę. Liczy się nazwa pliku:
+Drop a `.jpg`, `.png` or `.webp` file into `resources/` (portraits into
+`resources/portraits/`) and refresh the page. The file name matters:
 
-| Nazwa | Gdzie widać | Proporcje |
+| Name | Where it shows | Aspect ratio |
 |---|---|---|
-| `manhattan`, `brooklyn`, `queens`, `bronx`, `staten-island` | gazeta z tury | poziome |
-| `portraits/bonanno`, `gambino`, `genovese`, `lucchese`, `colombo` | portret lidera przy wyborze rodziny | pionowe, ok. 3:4 |
-| `title` (opcjonalne) | strona tytułowa; bez niego `brooklyn` | poziome |
+| `manhattan`, `brooklyn`, `queens`, `bronx`, `staten-island` | the turn newspaper | landscape |
+| `portraits/bonanno`, `gambino`, `genovese`, `lucchese`, `colombo` | leader portrait when choosing a family | portrait, about 3:4 |
+| `title` (optional) | title page; without it `brooklyn` is used | landscape |
 
-Przy zmianie rozszerzenia usuń stary plik o tej samej nazwie. Zdjęcia są
-automatycznie pokazywane w sepii. Imiona i opisy liderów: `dossiers` w
+When changing the extension, delete the old file with the same name. Photos
+are shown in sepia automatically. Leader names and descriptions: `dossiers` in
 `static/lang/`.
 
-## Testy
+## Tests
 
 ```bash
 python3 -m unittest
 ```
 
-## Pliki
+## Files
 
-| Plik | Zawartość |
+| File | Contents |
 |---|---|
-| `game.py` | zasady gry |
-| `bot.py` | losowy bot |
-| `server.py` | pokoje i WebSocket |
-| `start.py`, `start.sh`, `start.bat` | instalacja i uruchamianie |
-| `gui.py`, `MafiaGame.bat`, `MafiaGame.command` | okienko bez terminala |
-| `messages.py` | teksty konsoli i okienka (PL, EN) |
-| `icon.ico`, `icon.png` | ikona skrótu |
-| `resources/` | zdjęcia, patrz niżej |
-| `static/index.html` | interfejs w przeglądarce |
-| `static/lang/` | teksty gry i nagłówki prasowe (PL, EN) |
-| `static/qr.js` | kod QR: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 (MIT) |
-| `static/fonts/` | czcionki gazetowe z Google Fonts (SIL OFL 1.1) |
-| `static/map.js` | uproszczone granice dzielnic z [click_that_hood](https://github.com/codeforgermany/click_that_hood) |
-| `test_game.py` | testy zasad |
+| `game.py` | game rules |
+| `bot.py` | random bot |
+| `server.py` | rooms and WebSocket |
+| `start.py`, `start.sh`, `start.bat` | installation and launching |
+| `gui.py`, `MafiaGame.bat`, `MafiaGame.command` | small window, no terminal |
+| `messages.py` | console and window texts (PL, EN) |
+| `icon.ico`, `icon.png` | shortcut icon |
+| `resources/` | photos, see above |
+| `static/index.html` | browser interface |
+| `static/lang/` | game texts and press headlines (PL, EN) |
+| `static/qr.js` | QR code: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 (MIT) |
+| `static/fonts/` | newspaper fonts from Google Fonts (SIL OFL 1.1) |
+| `static/map.js` | simplified borough outlines from [click_that_hood](https://github.com/codeforgermany/click_that_hood) |
+| `test_game.py` | rules tests |
