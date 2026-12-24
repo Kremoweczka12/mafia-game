@@ -105,9 +105,14 @@ time limit does it.
   back to Cloudflare; if a new Cloudflare address does not start working in a
   little over a minute, the script exits with a message.
 - **ngrok** (recommended): the same address on every launch. Needs a free
-  account, the program installed and a one-time
-  `ngrok config add-authtoken ...`. Under WSL, ngrok installed on Windows is
-  enough. The free plan is limited to
+  account and its token from
+  [dashboard.ngrok.com](https://dashboard.ngrok.com/get-started/your-authtoken).
+  Paste the token into the "ngrok token" field of the window (it is saved in
+  `~/.mafia-game-ngrok`), or set the `NGROK_AUTHTOKEN` environment variable
+  before `start.py`. With a token the game downloads ngrok itself on first
+  use (into `.tools/`; for the `.exe`, into `~/.mafia-game/`). An ngrok you
+  installed yourself, with its own `ngrok config add-authtoken ...`, is used
+  as before; under WSL, ngrok installed on Windows is enough. The free plan is limited to
   [1 GB of data and 20,000 requests per month](https://ngrok.com/docs/pricing-limits/free-plan-limits)
   (a player's first visit is about 3 MB), and shows players a "Visit Site"
   page once, with the host computer's IP address. When the limit runs out, use

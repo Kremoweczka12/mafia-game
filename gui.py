@@ -54,6 +54,8 @@ class Launcher:
         self.language = tk.StringVar(value=messages.language())
         self.status = tk.StringVar()
         self.address = tk.StringVar()
+        self.token = tk.StringVar(value=start.ngrok_token())
+        self.token.trace_add("write", lambda *_: start.save_ngrok_token(self.token.get()))
         self.build()
         self.poll()
 
@@ -81,6 +83,10 @@ class Launcher:
             choice = ttk.Radiobutton(frame, text=t("mode_" + value), value=value, variable=self.mode)
             choice.grid(sticky="w")
             self.choices.append(choice)
+        ttk.Label(frame, text=t("ngrok_token"), wraplength=380).grid(sticky="w", pady=(10, 2))
+        token = ttk.Entry(frame, textvariable=self.token, show="•", width=52)
+        token.grid(sticky="ew")
+        self.choices.append(token)
 
         self.power = ttk.Button(frame, text=t("turn_on"), command=self.toggle)
         self.power.grid(sticky="ew", pady=(14, 8), ipady=6)

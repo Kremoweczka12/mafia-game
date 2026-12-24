@@ -28,6 +28,7 @@ import threading
 import time
 import urllib.request
 import venv
+import zipfile
 from pathlib import Path
 
 import messages
@@ -44,6 +45,8 @@ RELEASES = "https://github.com/cloudflare/cloudflared/releases/latest/download/"
 TUNNEL_ADDRESS = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
 NGROK_ADDRESS = re.compile(r"url=(https://\S+)")
 TUNNELS = ("ngrok", "cloudflare")  # tried in this order
+NGROK_RELEASES = "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-"
+NGROK_TOKEN_FILE = Path.home() / ".mafia-game-ngrok"  # written by the window, 0600
 ADDRESS_SECONDS = 30  # how long we wait for the tunnel to report an address
 DNS_SECONDS = 75  # and for the Cloudflare address to appear in DNS
 # On Windows, background programs must not open black console windows.
@@ -83,13 +86,17 @@ def install():
         sys.exit(t("install_failed"))
 
 
+def machine_arch():
+    return {
+        "x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64",
+        "armv7l": "arm", "armv6l": "arm", "i386": "386", "i686": "386", "x86": "386",
+    }.get(platform.machine().lower())
+
+
 def cloudflared_asset():
     system = platform.system().lower()
     machine = platform.machine().lower()
-    arch = {
-        "x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64",
-        "armv7l": "arm", "armv6l": "arm", "i386": "386", "i686": "386", "x86": "386",
-    }.get(machine)
+    arch = machine_arch()
     if system == "windows" and arch:
         # on Windows ARM the amd64 build runs under emulation
         return f"cloudflared-windows-{'amd64' if arch == 'arm64' else arch}.exe"
@@ -97,7 +104,7 @@ def cloudflared_asset():
         return f"cloudflared-linux-{arch}"
     if system == "darwin" and arch in ("amd64", "arm64"):
         return f"cloudflared-darwin-{arch}.tgz"
-    sys.exit(t("unknown_platform", system=system, machine=machine))
+    sys.exit(t("unknown_platform", tool="cloudflared", system=system, machine=machine))
 
 
 def cloudflared():
@@ -111,12 +118,12 @@ def cloudflared():
     if target.exists() and works([str(target), "--version"]):
         return str(target)
     asset = cloudflared_asset()
-    say(t("downloading", asset=asset))
+    say(t("downloading", tool="cloudflared", asset=asset))
     try:
         with urllib.request.urlopen(RELEASES + asset, timeout=60) as response:
             data = response.read()
     except OSError as error:
-        sys.exit(t("download_failed", error=error))
+        sys.exit(t("download_failed", tool="cloudflared", error=error))
     if asset.endswith(".tgz"):
         with tarfile.open(fileobj=io.BytesIO(data)) as archive:
             data = archive.extractfile("cloudflared").read()
@@ -125,6 +132,76 @@ def cloudflared():
     partial.write_bytes(data)
     partial.chmod(0o755)
     partial.replace(target)
+    return str(target)
+
+
+def ngrok_token():
+    """The ngrok token: NGROK_AUTHTOKEN, or the one saved by the window."""
+    token = os.environ.get("NGROK_AUTHTOKEN", "").strip()
+    if token:
+        return token
+    try:
+        return NGROK_TOKEN_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def save_ngrok_token(token):
+    """Saves the token for later launches; an empty token deletes it."""
+    token = token.strip()
+    try:
+        if not token:
+            NGROK_TOKEN_FILE.unlink(missing_ok=True)
+            return
+        NGROK_TOKEN_FILE.touch(mode=0o600)
+        NGROK_TOKEN_FILE.chmod(0o600)
+        NGROK_TOKEN_FILE.write_text(token, encoding="utf-8")
+    except OSError:
+        pass  # the token then lasts until the window is closed
+
+
+def ngrok_dir():
+    # The packaged .exe unpacks into a temporary folder, so keep the download in the home folder.
+    return Path.home() / ".mafia-game" if FROZEN else TOOLS
+
+
+def ngrok():
+    """Path to ngrok: an installed one, or one downloaded into a tools folder.
+
+    Downloads only when a token is known (ngrok does not work without one).
+    Returns None when there is no ngrok to use.
+    """
+    # ngrok.exe: a program installed in Windows is also visible from WSL.
+    found = shutil.which("ngrok") or shutil.which("ngrok.exe")
+    if found:
+        return found
+    target = ngrok_dir() / ("ngrok.exe" if WINDOWS else "ngrok")
+    if target.exists() and works([str(target), "version"]):
+        return str(target)
+    if not ngrok_token():
+        return None
+    system, arch = platform.system().lower(), machine_arch()
+    if system not in ("windows", "linux", "darwin") or arch not in ("amd64", "arm64", "386", "arm"):
+        return None
+    asset = f"{system}-{arch}." + ("tgz" if system == "linux" else "zip")
+    say(t("downloading", tool="ngrok", asset=asset))
+    try:
+        with urllib.request.urlopen(NGROK_RELEASES + asset, timeout=60) as response:
+            data = response.read()
+        if asset.endswith(".tgz"):
+            with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+                data = archive.extractfile("ngrok").read()
+        else:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                data = archive.read(target.name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        partial = target.with_suffix(".part")
+        partial.write_bytes(data)
+        partial.chmod(0o755)
+        partial.replace(target)
+    except (OSError, KeyError, tarfile.TarError, zipfile.BadZipFile) as error:
+        say(t("download_failed", tool="ngrok", error=error))
+        return None
     return str(target)
 
 
@@ -201,9 +278,9 @@ class Tunnel:
     Mimics a process: has poll, terminate, wait and kill.
     """
 
-    def __init__(self, command, pattern):
+    def __init__(self, command, pattern, env=None):
         self.process = subprocess.Popen(
-            command, stdin=subprocess.DEVNULL,
+            command, stdin=subprocess.DEVNULL, env=env,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, encoding="utf-8", errors="replace", **HIDDEN,
         )
@@ -294,19 +371,21 @@ def open_public(port, report=say, keep=lambda tunnel: tunnel, only=None):
     """
     for name in (only,) if only else TUNNELS:
         if name == "ngrok":
-            # ngrok.exe: a program installed in Windows is also visible from WSL.
-            program = shutil.which("ngrok") or shutil.which("ngrok.exe")
+            program = ngrok()
             if not program:
                 report(t("no_ngrok"))
                 continue
             title, pattern = "ngrok", NGROK_ADDRESS
             command = [program, "http", f"127.0.0.1:{port}",
                        "--log", "stdout", "--log-format", "logfmt"]
+            token = ngrok_token()
+            env = dict(os.environ, NGROK_AUTHTOKEN=token) if token else None
         else:
             title, pattern = "Cloudflare", TUNNEL_ADDRESS
             command = [cloudflared(), "tunnel", "--url", f"http://127.0.0.1:{port}"]
+            env = None
         report(t("opening_tunnel", tunnel=title))
-        tunnel = keep(Tunnel(command, pattern))
+        tunnel = keep(Tunnel(command, pattern, env))
         address = tunnel.wait_address(ADDRESS_SECONDS)
         if address and name == "cloudflare":
             report(t("checking_address"))

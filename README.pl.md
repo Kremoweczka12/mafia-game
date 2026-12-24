@@ -98,8 +98,13 @@ boty, kolejne tury uruchamia przyciskiem „Następna tura” albo limit czasu.
   przechodzi na Cloudflare; gdy nowy adres Cloudflare nie zaczyna działać
   w nieco ponad minutę, skrypt kończy z komunikatem.
 - **ngrok** (zalecany): stały adres przy każdym uruchomieniu. Wymaga darmowego
-  konta, instalacji programu i jednorazowego `ngrok config add-authtoken ...`.
-  Pod WSL wystarczy ngrok zainstalowany w Windows. Darmowy plan ma limit
+  konta i jego tokena z
+  [dashboard.ngrok.com](https://dashboard.ngrok.com/get-started/your-authtoken).
+  Wklej token w polu „Token ngrok” w okienku (zapisze się w
+  `~/.mafia-game-ngrok`) albo ustaw zmienną `NGROK_AUTHTOKEN` przed `start.py`.
+  Z tokenem gra sama pobierze ngroka przy pierwszym użyciu (do `.tools/`, a dla
+  `.exe` do `~/.mafia-game/`). Własny ngrok z `ngrok config add-authtoken ...`
+  działa jak dotąd; pod WSL wystarczy ngrok zainstalowany w Windows. Darmowy plan ma limit
   [1 GB danych i 20 000 żądań na miesiąc](https://ngrok.com/docs/pricing-limits/free-plan-limits)
   (pierwsze wejście gracza to ok. 3 MB), a graczom pokazuje raz stronę z
   przyciskiem „Visit Site” i adresem IP komputera gospodarza. Po wyczerpaniu
