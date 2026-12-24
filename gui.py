@@ -351,7 +351,7 @@ async def check_game(port, lines):
         state = json.loads(await socket.recv())
         await socket.send(json.dumps({"type": "orders", "turn": 1, "moves": {"Bronx": 5}}))
         state = json.loads(await socket.recv())
-        lines.append(f"gra: tura {state['game']['turn']}")
+        lines.append(f"game: turn {state['game']['turn']}")
 
 
 def main():
